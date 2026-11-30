@@ -19,6 +19,8 @@ import type {DatePickerResult} from '@/features/dates/types'
 import {formatDue} from '@/domain/dates'
 import {describeRepeat, fromRepeatFields} from '@/domain/recurrence'
 import Icon from '@/ui/Icon.vue'
+import TaskComments from './TaskComments.vue'
+import TaskReminders from './TaskReminders.vue'
 import {useTaskActions} from './useTaskActions'
 
 const props = defineProps<{taskId: number}>()
@@ -299,6 +301,11 @@ function onDelete() {
 				</button>
 			</section>
 
+			<TaskReminders
+				:task="task"
+				@change="patch(task, {reminders: $event})"
+			/>
+
 			<section>
 				<h3>Priorität</h3>
 				<div class="prios">
@@ -348,6 +355,8 @@ function onDelete() {
 					</button>
 				</div>
 			</section>
+
+			<TaskComments :taskId="task.id!" />
 
 			<button
 				class="danger"

@@ -24,7 +24,7 @@ export default [
 	},
 	{
 		// Task descriptions are server-provided HTML; this component sanitizes them with DOMPurify.
-		files: ['src/features/tasks/TaskDetail.vue'],
+		files: ['src/features/tasks/TaskDetail.vue', 'src/features/tasks/TaskComments.vue'],
 		rules: {'vue/no-v-html': 'off'},
 	},
 ]

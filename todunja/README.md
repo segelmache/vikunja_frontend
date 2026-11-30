@@ -104,3 +104,10 @@ project its child. A project cannot be dropped into itself or its own children. 
 "+" next to "Etiketten" creates a label; the label view has an edit dialog (name, colour, delete;
 duplicate names are refused). "Durchsuchen" has a search box: projects and labels are matched
 client-side, tasks through the API's `q` search (open and done, 30 hits) after a short typing pause.
+
+## Comments and reminders
+
+The task detail lists comments (plain text in, sanitized HTML out; own comments can be deleted) and
+reminders: a point in time, or relative to the due date (at due time, 10 min, 1 h, 1 day before).
+Reminders are written through the task merge patch (the list is replaced as a whole). The Inbox is
+fixed in the project list and cannot be dragged.

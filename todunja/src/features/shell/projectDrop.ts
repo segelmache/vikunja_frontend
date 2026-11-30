@@ -19,7 +19,8 @@ export const vProjectDrop: Directive<Zone, ProjectMove> = {
 		el.__sortable = Sortable.create(el, {
 			group: 'projects',
 			animation: 150,
-			draggable: '.pitem',
+			// The Inbox stays where it is (marked data-locked).
+			draggable: '.pitem:not([data-locked])',
 			delay: 180,
 			delayOnTouchOnly: true,
 			touchStartThreshold: 6,

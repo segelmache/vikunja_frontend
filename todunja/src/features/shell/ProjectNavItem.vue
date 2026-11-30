@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {inject} from 'vue'
+import {useCurrentUser} from '@/api/queries/user'
 import type {ProjectNode} from '@/domain/projectTree'
 import {projectMoveKey} from './projectMoveKey'
 import {vProjectDrop} from './projectDrop'
 
 defineProps<{node: ProjectNode, draggable?: boolean}>()
+const {data: user} = useCurrentUser()
 const move = inject(projectMoveKey, undefined)
 </script>
 
@@ -12,6 +14,7 @@ const move = inject(projectMoveKey, undefined)
 	<li
 		class="pitem"
 		:data-project-id="node.project.id"
+		:data-locked="node.project.id === user?.settings?.default_project_id ? '' : undefined"
 	>
 		<RouterLink
 			:to="{name: 'project', params: {id: node.project.id}}"
