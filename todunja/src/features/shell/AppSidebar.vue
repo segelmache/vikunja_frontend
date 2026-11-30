@@ -19,6 +19,12 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 		<header class="user">
 			<strong>{{ user?.name || user?.username }}</strong>
 			<span class="tools">
+				<RouterLink
+					:to="{name: 'settings'}"
+					class="link"
+				>
+					{{ $t('settings.title') }}
+				</RouterLink>
 				<button
 					class="link"
 					@click="signOut"
@@ -85,7 +91,7 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 .sidebar { background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: 1rem 0.75rem; overflow-y: auto; }
 .user { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0.6rem 1rem; }
 .tools { display: flex; gap: 0.6rem; }
-.link { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.8rem; }
+.link { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.8rem; text-decoration: none; }
 .link:hover { color: var(--text); }
 .newtask { display: flex; justify-content: space-between; width: 100%; margin-bottom: 0.8rem; padding: 0.45rem 0.6rem; border: 0; border-radius: 6px; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
 .newtask:hover { background: var(--bg-hover); }
