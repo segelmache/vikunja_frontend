@@ -63,6 +63,22 @@ describe('resolveQuickAdd', () => {
 		expect(r.unknownProject).toBe('Einkauf')
 	})
 
+	it('understands German dates and repeats', () => {
+		const r = resolveQuickAdd('Arzttermin morgen', {projects, defaultProjectId: 1, now})
+		expect(r.title).toBe('Arzttermin')
+		expect(r.dueDate?.getDate()).toBe(3)
+
+		const weekly = resolveQuickAdd('Müll rausstellen jede Woche', {projects, defaultProjectId: 1, now})
+		expect(weekly.title).toBe('Müll rausstellen')
+		expect(weekly.repeat).toEqual({repeat_after: 7 * 86400, repeat_mode: 0})
+	})
+
+	it('leaves titles without a date untouched', () => {
+		const r = resolveQuickAdd('Morgenroutine planen', {projects, defaultProjectId: 1, now})
+		expect(r.title).toBe('Morgenroutine planen')
+		expect(r.dueDate).toBeNull()
+	})
+
 	it('detects repeats', () => {
 		const r = resolveQuickAdd('Rechnungen every week', {projects, defaultProjectId: 1, now})
 		expect(r.repeat).toEqual({repeat_after: 7 * 86400, repeat_mode: 0})

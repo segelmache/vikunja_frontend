@@ -9,5 +9,6 @@ export default defineConfig({
 	plugins: [vue()],
 	resolve: {alias: {'@': fileURLToPath(new URL('./src', import.meta.url))}},
 	server: {port: 5174, proxy: {'/api': {target, changeOrigin: true}}},
-	test: {environment: 'happy-dom', globals: false},
+	preview: {port: 4174, proxy: {'/api': {target, changeOrigin: true}}},
+	test: {environment: 'happy-dom', globals: false, setupFiles: ['src/test/setup.ts']},
 })

@@ -9,44 +9,91 @@ import {
 	labelsCreate,
 	patchTasksRead,
 	projectTasksList,
+	projectViewTasksList,
 	taskLabelsCreate,
 	taskLabelsDelete,
 	tasksCreate,
 	tasksDelete,
 	tasksList,
+	tasksPositionUpdate,
 	tasksRead,
 	tasksRestore,
 } from '../generated'
-import type {Label, Task, TaskWritable} from '../generated'
+import type {Label, ProjectViewTasksListData, Task, TaskWritable} from '../generated'
 import {fetchAllPages} from '../pagination'
 import {labelKeys} from './labels'
-import {NO_DATE, todayFilter} from '@/domain/dates'
+import {projectViewsQuery} from './projectViews'
+import {addDays, completedSince, NO_DATE, openOrRecentlyDone, startOfDay, todayFilter} from '@/domain/dates'
 import type {QuickAddResult} from '@/domain/quickAdd/resolve'
 
 export const taskKeys = {
 	all: ['tasks'] as const,
 	lists: () => [...taskKeys.all, 'list'] as const,
-	project: (projectId: number) => [...taskKeys.lists(), 'project', projectId] as const,
-	today: () => [...taskKeys.lists(), 'today'] as const,
+	project: (projectId: number, withDone = false) => [...taskKeys.lists(), 'project', projectId, withDone ? 'with-done' : 'open'] as const,
+	today: (withDone = false) => [...taskKeys.lists(), 'today', withDone ? 'with-done' : 'open'] as const,
+	upcoming: () => [...taskKeys.lists(), 'upcoming'] as const,
+	label: (labelId: number, withDone = false) => [...taskKeys.lists(), 'label', labelId, withDone ? 'with-done' : 'open'] as const,
 	detail: (id: number) => [...taskKeys.all, 'detail', id] as const,
 }
 
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
-export const projectTasksQuery = (projectId: number) => queryOptions({
-	queryKey: taskKeys.project(projectId),
-	queryFn: () => fetchAllPages(async page => (await projectTasksList({
-		path: {project: projectId},
-		query: {page, filter: 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc']},
-	})).data),
+// Loaded through the project's list view, where every task carries its hand-set `position`.
+export const projectTasksQuery = (projectId: number, withDone = false) => queryOptions({
+	queryKey: taskKeys.project(projectId, withDone),
+	queryFn: async ({client}) => {
+		const query: NonNullable<ProjectViewTasksListData['query']> = {filter: withDone ? openOrRecentlyDone(completedSince()) : 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc'], expand: ['comment_count', 'buckets']}
+		const views = await client.ensureQueryData(projectViewsQuery(projectId))
+		const listView = views.find(v => v.view_kind === 'list')
+		if (!listView) {
+			return fetchAllPages(async page => (await projectTasksList({path: {project: projectId}, query: {page, ...query}})).data)
+		}
+		return fetchAllPages(async page => (await projectViewTasksList({
+			path: {project: projectId, view: listView.id!},
+			query: {page, ...query},
+		})).data)
+	},
 })
 
-export const todayTasksQuery = () => queryOptions({
-	queryKey: taskKeys.today(),
+export const todayTasksQuery = (withDone = false) => queryOptions({
+	queryKey: taskKeys.today(withDone),
 	queryFn: () => fetchAllPages(async page => (await tasksList({
 		query: {
 			page,
-			filter: todayFilter(),
+			filter: todayFilter(new Date(), withDone),
+			expand: ['comment_count'],
+			sort_by: ['due_date', 'id'],
+			order_by: ['asc', 'asc'],
+		},
+	})).data),
+})
+
+// Everything open with a due date up to `horizonDays` ahead, overdue included.
+export const UPCOMING_HORIZON_DAYS = 60
+
+export const upcomingTasksQuery = () => queryOptions({
+	queryKey: taskKeys.upcoming(),
+	queryFn: () => {
+		const bound = addDays(startOfDay(new Date()), UPCOMING_HORIZON_DAYS).toISOString()
+		return fetchAllPages(async page => (await tasksList({
+			query: {
+				page,
+				filter: `done = false && due_date > 2000-01-01T00:00:00Z && due_date < ${bound}`,
+				expand: ['comment_count'],
+				sort_by: ['due_date', 'id'],
+				order_by: ['asc', 'asc'],
+			},
+		})).data)
+	},
+})
+
+export const labelTasksQuery = (labelId: number, withDone = false) => queryOptions({
+	queryKey: taskKeys.label(labelId, withDone),
+	queryFn: () => fetchAllPages(async page => (await tasksList({
+		query: {
+			page,
+			filter: withDone ? `labels in ${labelId} && ${openOrRecentlyDone(completedSince())}` : `done = false && labels in ${labelId}`,
+			expand: ['comment_count'],
 			sort_by: ['due_date', 'id'],
 			order_by: ['asc', 'asc'],
 		},
@@ -55,7 +102,7 @@ export const todayTasksQuery = () => queryOptions({
 
 export const taskQuery = (id: number) => queryOptions({
 	queryKey: taskKeys.detail(id),
-	queryFn: async () => (await tasksRead({path: {task: id}})).data,
+	queryFn: async () => (await tasksRead({path: {task: id}, query: {expand: ['buckets']}})).data,
 })
 
 export const useTask = (id: () => number | null) => useQuery(() => ({
@@ -63,17 +110,37 @@ export const useTask = (id: () => number | null) => useQuery(() => ({
 	enabled: id() !== null,
 }))
 
-export const useProjectTasks = (projectId: () => number) => useQuery(() => projectTasksQuery(projectId()))
-export const useTodayTasks = () => useQuery(todayTasksQuery())
+export const useProjectTasks = (projectId: () => number, withDone: () => boolean = () => false) =>
+	useQuery(() => projectTasksQuery(projectId(), withDone()))
+export const useTodayTasks = (withDone: () => boolean = () => false) => useQuery(() => todayTasksQuery(withDone()))
+export const useUpcomingTasks = () => useQuery(upcomingTasksQuery())
+export const useLabelTasks = (labelId: () => number, withDone: () => boolean = () => false) =>
+	useQuery(() => labelTasksQuery(labelId(), withDone()))
 
 // --- cache helpers -------------------------------------------------------------------------
 
 type Lists = [readonly unknown[], Task[] | undefined][]
 
+// Other tasks carry a copy of this one in `related_tasks` (parent progress, subtask list).
+function patchRelated(task: Task, id: number, patch: Partial<Task>): Task {
+	const related = task.related_tasks
+	if (!related || !Object.values(related).some(list => list?.some(r => r.id === id))) {
+		return task
+	}
+	const next = Object.fromEntries(Object.entries(related).map(([kind, list]) =>
+		[kind, list?.map(r => r.id === id ? {...r, ...patch} : r) ?? null]))
+	return {...task, related_tasks: next}
+}
+
 function patchInLists(client: QueryClient, id: number, patch: Partial<Task>): void {
 	client.setQueriesData<Task[]>({queryKey: taskKeys.lists()}, current =>
-		current?.map(t => t.id === id ? {...t, ...patch} : t))
-	client.setQueryData<Task>(taskKeys.detail(id), current => current ? {...current, ...patch} : current)
+		current?.map(t => t.id === id ? {...t, ...patch} : patchRelated(t, id, patch)))
+	client.setQueriesData<Task>({queryKey: [...taskKeys.all, 'detail']}, current => {
+		if (!current) {
+			return current
+		}
+		return current.id === id ? {...current, ...patch} : patchRelated(current, id, patch)
+	})
 }
 
 // How long a completed task stays visible (dimmed) so it can still be undone.
@@ -148,32 +215,65 @@ export const restoreTaskMutationOptions = () => mutationOptions({
 export interface CreateTaskInput {
 	result: QuickAddResult
 	labels: Label[]
+	// Create the task directly in this section (bucket of the project's Kanban view).
+	bucketId?: number
 }
 
-async function ensureLabel(title: string, known: Label[]): Promise<Label> {
-	const existing = known.find(l => l.title?.toLowerCase() === title.toLowerCase())
+// Two quick adds in a row may both name a label that does not exist yet; share one creation.
+const pendingLabels = new Map<string, Promise<Label>>()
+
+function ensureLabel(title: string, known: Label[]): Promise<Label> {
+	const key = title.toLowerCase()
+	const existing = known.find(l => l.title?.toLowerCase() === key)
 	if (existing) {
-		return existing
+		return Promise.resolve(existing)
 	}
-	const created = (await labelsCreate({body: {title}})).data
-	known.push(created)
-	return created
+	let pending = pendingLabels.get(key)
+	if (!pending) {
+		pending = labelsCreate({body: {title}})
+			.then(res => res.data)
+			.finally(() => pendingLabels.delete(key))
+		pendingLabels.set(key, pending)
+	}
+	return pending
+}
+
+// Vikunja puts new tasks first; like Todoist, a new task goes to the end of the manual order.
+async function moveToEnd(client: QueryClient, projectId: number, task: Task): Promise<void> {
+	try {
+		const listView = (await client.ensureQueryData(projectViewsQuery(projectId))).find(v => v.view_kind === 'list')
+		if (!listView) {
+			return
+		}
+		const known = client.getQueryData<Task[]>(taskKeys.project(projectId)) ?? []
+		const last = Math.max(0, ...known.map(t => t.position ?? 0))
+		await tasksPositionUpdate({path: {task: task.id!}, body: {position: last + 65536, project_view_id: listView.id}})
+	} catch {
+		// The task exists either way; it just stays where Vikunja put it.
+	}
 }
 
 // Creates the task, then resolves labels (creating unknown ones) and attaches them.
 export const createTaskMutationOptions = () => mutationOptions({
-	mutationFn: async ({result, labels}: CreateTaskInput) => {
+	// Quick adds run one after another: later ones can reuse labels the earlier ones created.
+	scope: {id: 'create-task'},
+	mutationFn: async ({result, labels, bucketId}: CreateTaskInput, {client}) => {
 		const body: TaskWritable = {
 			title: result.title,
 			project_id: result.projectId,
+			...(bucketId ? {bucket_id: bucketId} : {}),
 			...(result.dueDate ? {due_date: result.dueDate.toISOString()} : {}),
 			...(result.priority ? {priority: result.priority} : {}),
 			...(result.repeat ?? {}),
 		}
 		const task = (await tasksCreate({path: {project: result.projectId}, body})).data
+		await moveToEnd(client, result.projectId, task)
 		const attached: Label[] = []
 		for (const title of result.labels) {
 			const label = await ensureLabel(title, labels)
+			// Visible to the next quick add right away, before the labels list refetches.
+			client.setQueryData<Label[]>(labelKeys.list(), current =>
+				current && !current.some(l => l.id === label.id) ? [...current, label] : current)
 			await taskLabelsCreate({path: {task: task.id!}, body: {label_id: label.id}})
 			attached.push(label)
 		}

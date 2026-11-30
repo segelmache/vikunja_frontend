@@ -35,3 +35,29 @@ export function buildProjectTree(projects: Project[]): ProjectNode[] {
 
 export const favoriteProjects = (projects: Project[]) =>
 	projects.filter(p => isReal(p) && p.is_favorite && !p.is_archived)
+
+export interface FlatProject {
+	project: Project
+	depth: number
+}
+
+// Tree order, for pickers and indented lists.
+export function flattenTree(nodes: ProjectNode[], depth = 0): FlatProject[] {
+	return nodes.flatMap(n => [{project: n.project, depth}, ...flattenTree(n.children, depth + 1)])
+}
+
+// A project cannot become a child of itself or of anything below it.
+export function descendantIds(projects: Project[], id: number): Set<number> {
+	const found = new Set<number>([id])
+	let grew = true
+	while (grew) {
+		grew = false
+		for (const p of projects) {
+			if (p.id && p.parent_project_id && found.has(p.parent_project_id) && !found.has(p.id)) {
+				found.add(p.id)
+				grew = true
+			}
+		}
+	}
+	return found
+}

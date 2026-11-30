@@ -11,6 +11,9 @@ export const router = createRouter({
 			children: [
 				{path: '', name: 'inbox', component: () => import('@/features/inbox/InboxView.vue')},
 				{path: 'today', name: 'today', component: () => import('@/features/today/TodayView.vue')},
+				{path: 'upcoming', name: 'upcoming', component: () => import('@/features/upcoming/UpcomingView.vue')},
+				{path: 'browse', name: 'browse', component: () => import('@/features/shell/BrowseView.vue')},
+				{path: 'labels/:id', name: 'label', component: () => import('@/features/labels/LabelView.vue')},
 				{path: 'projects/:id', name: 'project', component: () => import('@/features/inbox/ProjectView.vue')},
 			],
 		},

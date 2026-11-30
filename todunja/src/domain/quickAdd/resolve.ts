@@ -1,5 +1,6 @@
 import type {Project} from '@/api/generated'
 import {parseTaskText, PrefixMode} from '.'
+import {normalizeGerman} from '../germanDates'
 import {REPEAT_TYPES, type IRepeatAfter} from '../repeat'
 import {SECONDS_A_DAY, SECONDS_A_HOUR, SECONDS_A_MINUTE, SECONDS_A_WEEK} from '../constants'
 
@@ -58,7 +59,17 @@ export function resolveQuickAdd(
 	input: string,
 	ctx: {projects: Project[], defaultProjectId: number, now?: Date},
 ): QuickAddResult {
-	const parsed = parseTaskText(normalizePriorityTokens(input), PrefixMode.Todoist, ctx.now)
+	const prepared = normalizePriorityTokens(input)
+	const parse = (text: string) => parseTaskText(text, PrefixMode.Todoist, ctx.now ? new Date(ctx.now) : undefined)
+	let parsed = parse(prepared)
+	// German phrases ("morgen", "jeden Montag") are rewritten to English for the parser. Only trust
+	// that when it actually found a date or repeat, so ordinary words are never rewritten in titles.
+	if (!parsed.date && !parsed.repeats) {
+		const german = parse(normalizeGerman(prepared))
+		if (german.date || german.repeats) {
+			parsed = german
+		}
+	}
 	const project = parsed.project ? matchProject(parsed.project, ctx.projects) : null
 	return {
 		title: parsed.text.trim(),

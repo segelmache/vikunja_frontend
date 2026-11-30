@@ -1,8 +1,15 @@
 <script setup lang="ts">
+import {computed} from 'vue'
 import type {Task} from '@/api/generated'
+import {nestTasks} from '@/domain/subtasks'
 import TaskItem from './TaskItem.vue'
 
-defineProps<{tasks: Task[]}>()
+const props = withDefaults(defineProps<{tasks: Task[], showProject?: boolean, showDue?: boolean}>(), {
+	showProject: true,
+	showDue: true,
+})
+
+const nested = computed(() => nestTasks(props.tasks))
 </script>
 
 <template>
@@ -11,9 +18,12 @@ defineProps<{tasks: Task[]}>()
 		class="tasks"
 	>
 		<TaskItem
-			v-for="task in tasks"
+			v-for="{task, depth} in nested"
 			:key="task.id"
 			:task="task"
+			:depth="depth"
+			:showProject="showProject"
+			:showDue="showDue"
 		/>
 	</ul>
 </template>
