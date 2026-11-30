@@ -1,3 +1,4 @@
+import {currentLocale, tIn} from '@/i18n'
 import {SECONDS_A_DAY, SECONDS_A_HOUR, SECONDS_A_WEEK} from './constants'
 
 // Vikunja repeats by a fixed interval (repeat_mode 0), by calendar month (1), or by a fixed
@@ -68,28 +69,21 @@ export function fromRepeatFields(after: number | undefined, mode: number | undef
 	return {kind: 'custom', amount: Math.max(1, Math.round(seconds / SECONDS_A_HOUR)), unit: 'hours', ...base}
 }
 
-const UNIT_LABEL: Record<RepeatUnit, [string, string]> = {
-	hours: ['Stunde', 'Stunden'],
-	days: ['Tag', 'Tage'],
-	weeks: ['Woche', 'Wochen'],
-}
-
-export function describeRepeat(choice: RepeatChoice): string {
-	const suffix = choice.fromCompletion && choice.kind !== 'monthly' ? ' (ab Erledigung)' : ''
+export function describeRepeat(choice: RepeatChoice, locale: string = currentLocale()): string {
+	const suffix = choice.fromCompletion && choice.kind !== 'monthly' ? tIn(locale, 'repeat.fromCompletionSuffix') : ''
 	switch (choice.kind) {
 		case 'none':
-			return 'Keine'
+			return tIn(locale, 'repeat.none')
 		case 'daily':
-			return `Täglich${suffix}`
+			return `${tIn(locale, 'repeat.daily')}${suffix}`
 		case 'weekly':
-			return `Wöchentlich${suffix}`
+			return `${tIn(locale, 'repeat.weekly')}${suffix}`
 		case 'monthly':
-			return 'Monatlich'
+			return tIn(locale, 'repeat.monthly')
 		case 'yearly':
-			return `Jährlich${suffix}`
+			return `${tIn(locale, 'repeat.yearly')}${suffix}`
 		case 'custom': {
-			const [one, many] = UNIT_LABEL[choice.unit]
-			return `Alle ${choice.amount} ${choice.amount === 1 ? one : many}${suffix}`
+			return `${tIn(locale, `repeat.every.${choice.unit}`, {n: choice.amount}, choice.amount)}${suffix}`
 		}
 	}
 }

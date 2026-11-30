@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import {currentLocale, t} from '@/i18n'
 import {computed, onMounted, ref, useTemplateRef} from 'vue'
 import {monthsFrom, dateHint} from '@/domain/calendar'
 import {formatDue, hasTime, NO_DATE, parseDue, quickDate, startOfDay, type QuickDate} from '@/domain/dates'
 import {parseDateInput} from '@/domain/dateInput'
-import {dayKey, WEEKDAY_INITIALS} from '@/domain/grouping'
+import {dayKey, weekdayInitials} from '@/domain/grouping'
 import {
 	describeRepeat,
 	fromRepeatFields,
@@ -39,19 +40,19 @@ const text = ref('')
 const calendar = useTemplateRef<HTMLElement>('calendar')
 
 const REPEAT_KINDS: {kind: RepeatKind, label: string}[] = [
-	{kind: 'none', label: 'Keine'},
-	{kind: 'daily', label: 'Täglich'},
-	{kind: 'weekly', label: 'Wöchentlich'},
-	{kind: 'monthly', label: 'Monatlich'},
-	{kind: 'yearly', label: 'Jährlich'},
-	{kind: 'custom', label: 'Eigener Abstand'},
+	{kind: 'none', label: 'repeat.none'},
+	{kind: 'daily', label: 'repeat.daily'},
+	{kind: 'weekly', label: 'repeat.weekly'},
+	{kind: 'monthly', label: 'repeat.monthly'},
+	{kind: 'yearly', label: 'repeat.yearly'},
+	{kind: 'custom', label: 'repeat.custom'},
 ]
 
 const QUICK: {kind: QuickDate, label: string, icon: IconName, color: string}[] = [
-	{kind: 'today', label: 'Heute', icon: 'today', color: '#058527'},
-	{kind: 'tomorrow', label: 'Morgen', icon: 'sun', color: '#eb8909'},
-	{kind: 'nextWeek', label: 'Nächste Woche', icon: 'nextweek', color: '#7c3aed'},
-	{kind: 'weekend', label: 'Nächstes Wochenende', icon: 'weekend', color: '#246fe0'},
+	{kind: 'today', label: 'common.today', icon: 'today', color: '#058527'},
+	{kind: 'tomorrow', label: 'common.tomorrow', icon: 'sun', color: '#eb8909'},
+	{kind: 'nextWeek', label: 'picker.nextWeek', icon: 'nextweek', color: '#7c3aed'},
+	{kind: 'weekend', label: 'picker.weekend', icon: 'weekend', color: '#246fe0'},
 ]
 
 const months = computed(() => {
@@ -75,7 +76,7 @@ const preview = computed(() => {
 		return ''
 	}
 	if (!parsed.value.complete) {
-		return 'Nicht erkannt'
+		return t('picker.notRecognized')
 	}
 	const parts: string[] = []
 	if (parsed.value.date) {
@@ -132,8 +133,9 @@ function setRepeatKind(kind: RepeatKind) {
 }
 
 const isSelected = (d: Date) => date.value !== null && dayKey(date.value) === dayKey(d)
-const label = (d: Date) => d.toLocaleDateString('de', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})
-const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks: 'Wochen'})[unit]
+const label = (d: Date) => d.toLocaleDateString(currentLocale(), {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})
+const unitLabel = (unit: RepeatUnit) => t(`repeat.units.${unit}`)
+const initials = computed(() => weekdayInitials(currentLocale()))
 </script>
 
 <template>
@@ -142,16 +144,16 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 			<button
 				type="button"
 				class="round"
-				aria-label="Schließen"
+				:aria-label="$t('common.close')"
 				@click="emit('close')"
 			>
 				<Icon name="close" />
 			</button>
-			<h2>Datum</h2>
+			<h2>{{ $t('picker.heading') }}</h2>
 			<button
 				type="button"
 				class="round primary"
-				aria-label="Übernehmen"
+				:aria-label="$t('picker.apply')"
 				@click="apply"
 			>
 				<Icon name="check" />
@@ -163,8 +165,8 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 				<input
 					v-model="text"
 					class="text"
-					placeholder="Datum eingeben, z. B. morgen 9 Uhr"
-					aria-label="Datum eingeben"
+					:placeholder="$t('picker.inputPlaceholder')"
+					:aria-label="$t('picker.inputAria')"
 					autocomplete="off"
 					@input="onText"
 					@keydown.enter.prevent="apply"
@@ -192,7 +194,7 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 							:text="q.kind === 'today' ? String(today.getDate()) : undefined"
 							:style="{color: q.color}"
 						/>
-						<span class="name">{{ q.label }}</span>
+						<span class="name">{{ $t(q.label) }}</span>
 						<span class="hint">{{ dateHint(quickDate(q.kind)) }}</span>
 					</button>
 				</li>
@@ -202,7 +204,7 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 						@click="clearAll"
 					>
 						<Icon name="nodate" />
-						<span class="name">Kein Datum</span>
+						<span class="name">{{ $t('picker.noDate') }}</span>
 					</button>
 				</li>
 			</ul>
@@ -216,7 +218,7 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 					aria-hidden="true"
 				>
 					<span
-						v-for="(d, i) in WEEKDAY_INITIALS"
+						v-for="(d, i) in initials"
 						:key="i"
 					>{{ d }}</span>
 				</div>
@@ -259,18 +261,18 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 			<div class="rows">
 				<label class="row">
 					<Icon name="clock" />
-					<span class="name">Zeit</span>
+					<span class="name">{{ $t('picker.time') }}</span>
 					<span class="value">
 						<input
 							v-model="time"
 							type="time"
-							aria-label="Uhrzeit"
+							:aria-label="$t('picker.timeAria')"
 						>
 						<button
 							v-if="time"
 							type="button"
 							class="clear"
-							aria-label="Zeit entfernen"
+							:aria-label="$t('picker.clearTime')"
 							@click.prevent="time = ''"
 						>×</button>
 					</span>
@@ -278,10 +280,10 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 
 				<label class="row">
 					<Icon name="repeat" />
-					<span class="name">Wiederholen</span>
+					<span class="name">{{ $t('picker.repeat') }}</span>
 					<select
 						class="value"
-						aria-label="Wiederholen"
+						:aria-label="$t('picker.repeat')"
 						:value="repeat.kind"
 						@change="setRepeatKind(($event.target as HTMLSelectElement).value as RepeatKind)"
 					>
@@ -289,7 +291,7 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 							v-for="k in REPEAT_KINDS"
 							:key="k.kind"
 							:value="k.kind"
-						>{{ k.label }}</option>
+						>{{ $t(k.label) }}</option>
 					</select>
 				</label>
 
@@ -297,16 +299,16 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 					v-if="repeat.kind === 'custom'"
 					class="row custom"
 				>
-					<span class="name">Alle</span>
+					<span class="name">{{ $t('picker.every') }}</span>
 					<input
 						v-model.number="repeat.amount"
 						type="number"
 						min="1"
-						aria-label="Abstand"
+						:aria-label="$t('picker.amount')"
 					>
 					<select
 						v-model="repeat.unit"
-						aria-label="Einheit"
+						:aria-label="$t('picker.unit')"
 					>
 						<option
 							v-for="u in (['days', 'weeks', 'hours'] as RepeatUnit[])"
@@ -326,16 +328,16 @@ const unitLabel = (unit: RepeatUnit) => ({hours: 'Stunden', days: 'Tage', weeks:
 						v-model="repeat.fromCompletion"
 						type="checkbox"
 					>
-					<span>Ab Erledigung zählen statt ab dem Fälligkeitstermin</span>
+					<span>{{ $t('picker.fromCompletion') }}</span>
 				</label>
 				<p
 					v-if="repeat.kind === 'monthly'"
 					class="note"
 				>
-					Monatlich wiederholt sich am gleichen Tag des Monats.
+					{{ $t('picker.monthlyNote') }}
 				</p>
 				<p class="note">
-					Vikunja kennt nur feste Abstände, zum Beispiel keine Wiederholung „jeden Werktag“.
+					{{ $t('picker.limits') }}
 				</p>
 			</div>
 		</div>

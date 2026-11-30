@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {t} from '@/i18n'
 import {computed, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import type {Project} from '@/api/generated'
@@ -73,7 +74,7 @@ function archive() {
 		update.mutate({project: props.project, changes: {is_archived: true}})
 		emit('close')
 		void router.push({name: 'inbox'})
-		showToast(`„${props.project.title}“ archiviert`, {action: {label: 'Rückgängig', run: () => update.mutate({project: props.project!, changes: {is_archived: false}})}})
+		showToast(t('project.archived', {title: props.project.title}), {action: {label: t('common.undo'), run: () => update.mutate({project: props.project!, changes: {is_archived: false}})}})
 	}
 }
 
@@ -81,7 +82,7 @@ function remove() {
 	const project = props.project
 	if (project) {
 		del.mutate(project.id!, {
-			onSuccess: () => showToast(`„${project.title}“ gelöscht`, {action: {label: 'Rückgängig', run: () => restore.mutate(project.id!)}}),
+			onSuccess: () => showToast(t('project.deleted', {title: project.title}), {action: {label: t('common.undo'), run: () => restore.mutate(project.id!)}}),
 		})
 		emit('close')
 		void router.push({name: 'inbox'})
@@ -92,7 +93,7 @@ function remove() {
 <template>
 	<Sheet
 		:open="open"
-		:label="project ? 'Projekt bearbeiten' : 'Neues Projekt'"
+		:label="project ? $t('project.edit') : $t('project.new')"
 		@close="emit('close')"
 	>
 		<form
@@ -100,37 +101,39 @@ function remove() {
 			@submit.prevent="save"
 		>
 			<header>
-				<h2>{{ project ? 'Projekt bearbeiten' : 'Neues Projekt' }}</h2>
+				<h2>{{ project ? $t('project.edit') : $t('project.new') }}</h2>
 				<button
 					type="submit"
 					class="round primary"
 					:disabled="!valid"
-					:aria-label="project ? 'Speichern' : 'Anlegen'"
+					:aria-label="project ? $t('common.save') : $t('common.create')"
 				>
 					<Icon name="check" />
 				</button>
 			</header>
 			<div class="body">
 				<label>
-					<span>Name</span>
+					<span>{{ $t('common.name') }}</span>
 					<input
 						v-model="title"
-						aria-label="Projektname"
+						:aria-label="$t('project.name')"
 						maxlength="250"
 						autofocus
 					>
 				</label>
 				<div>
-					<span class="lbl">Farbe</span>
+					<span class="lbl">{{ $t('common.color') }}</span>
 					<ColorSwatches v-model="color" />
 				</div>
 				<label v-if="!isInbox">
-					<span>Übergeordnetes Projekt</span>
+					<span>{{ $t('project.parent') }}</span>
 					<select
 						v-model="parent"
-						aria-label="Übergeordnetes Projekt"
+						:aria-label="$t('project.parent')"
 					>
-						<option :value="0">Keines</option>
+						<option :value="0">
+							{{ $t('project.noParent') }}
+						</option>
 						<option
 							v-for="f in parentOptions"
 							:key="f.project.id"
@@ -145,7 +148,7 @@ function remove() {
 						v-model="favorite"
 						type="checkbox"
 					>
-					<span>Favorit</span>
+					<span>{{ $t('project.favorite') }}</span>
 				</label>
 				<div
 					v-if="project && !isInbox"
@@ -156,30 +159,30 @@ function remove() {
 							type="button"
 							@click="archive"
 						>
-							Archivieren
+							{{ $t('project.archiveAction') }}
 						</button>
 						<button
 							type="button"
 							class="danger"
 							@click="confirming = true"
 						>
-							Löschen …
+							{{ $t('common.delete') }} …
 						</button>
 					</template>
 					<template v-else>
-						<p>Projekt samt Aufgaben in den Papierkorb legen?</p>
+						<p>{{ $t('project.trashNote') }}</p>
 						<button
 							type="button"
 							class="danger"
 							@click="remove"
 						>
-							Wirklich löschen
+							{{ $t('common.deleteConfirm') }}
 						</button>
 						<button
 							type="button"
 							@click="confirming = false"
 						>
-							Abbrechen
+							{{ $t('common.cancel') }}
 						</button>
 					</template>
 				</div>

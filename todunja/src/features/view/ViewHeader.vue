@@ -18,15 +18,15 @@ const {customized} = useViewOptions(() => props.viewKey)
 				v-if="count !== undefined"
 				class="count"
 			>
-				{{ count }} {{ count === 1 ? 'Aufgabe' : 'Aufgaben' }}
+				{{ $t('common.taskCount', {count}, count) }}
 			</p>
 		</div>
 		<slot name="actions" />
 		<button
 			class="options"
 			:class="{customized}"
-			aria-label="Anzeige"
-			title="Anzeige"
+			:aria-label="$t('options.title')"
+			:title="$t('options.title')"
 			@click="open = true"
 		>
 			<Icon name="sliders" />

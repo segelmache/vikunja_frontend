@@ -39,7 +39,7 @@ function closeMenu() {
 			ref="field"
 			v-model="draft"
 			class="rename"
-			aria-label="Abschnitt umbenennen"
+			:aria-label="$t('section.rename')"
 			@keydown.enter.prevent="saveRename"
 			@keydown.esc.stop="editing = false"
 			@blur="saveRename"
@@ -51,7 +51,7 @@ function closeMenu() {
 		<div class="menu">
 			<button
 				class="more"
-				aria-label="Abschnitt-Menü"
+				:aria-label="$t('section.menu')"
 				aria-haspopup="menu"
 				:aria-expanded="menu"
 				@click="menu = !menu; confirming = false"
@@ -69,21 +69,21 @@ function closeMenu() {
 						role="menuitem"
 						@click="startRename"
 					>
-						Umbenennen
+						{{ $t('section.renameItem') }}
 					</button>
 					<button
 						v-if="canMoveUp"
 						role="menuitem"
 						@click="emit('move', 'up'); closeMenu()"
 					>
-						Nach oben
+						{{ $t('section.up') }}
 					</button>
 					<button
 						v-if="canMoveDown"
 						role="menuitem"
 						@click="emit('move', 'down'); closeMenu()"
 					>
-						Nach unten
+						{{ $t('section.down') }}
 					</button>
 					<button
 						v-if="!section.isDefault && !section.isDone"
@@ -91,19 +91,19 @@ function closeMenu() {
 						class="danger"
 						@click="confirming = true"
 					>
-						Löschen
+						{{ $t('common.delete') }}
 					</button>
 				</template>
 				<template v-else>
-					<p>Aufgaben wandern in den Standard-Abschnitt.</p>
+					<p>{{ $t('section.moveTasksNote') }}</p>
 					<button
 						class="danger"
 						@click="emit('remove'); closeMenu()"
 					>
-						Wirklich löschen
+						{{ $t('common.deleteConfirm') }}
 					</button>
 					<button @click="closeMenu">
-						Abbrechen
+						{{ $t('common.cancel') }}
 					</button>
 				</template>
 			</div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {t} from '@/i18n'
 import {computed, onMounted, reactive, ref, useTemplateRef} from 'vue'
 import type {Label} from '@/api/generated'
 import {useProjects} from '@/api/queries/projects'
@@ -162,7 +163,7 @@ function submit() {
 		return
 	}
 	if (r.unknownProject && picked.projectId === undefined) {
-		showToast(`Projekt „${r.unknownProject}“ nicht gefunden, Aufgabe wurde im Standardprojekt gespeichert.`)
+		showToast(t('quick.unknownProject', {name: r.unknownProject}))
 	}
 	create.mutate({
 		result: {...r, projectId: targetProjectId.value, dueDate: dueDate.value, priority: priority.value, labels: labelNames.value, repeat: repeat.value},
@@ -185,8 +186,8 @@ function submit() {
 			ref="input"
 			v-model="text"
 			class="field"
-			:placeholder="placeholder ?? 'Aufgabenname, z. B. „Bericht #Arbeit morgen 9 Uhr p1 @wichtig“'"
-			aria-label="Neue Aufgabe"
+			:placeholder="placeholder ?? $t('quick.placeholder')"
+			:aria-label="$t('quick.new')"
 			autocomplete="off"
 			enterkeyhint="done"
 			@keydown.tab="onTab"
@@ -213,7 +214,7 @@ function submit() {
 		<div
 			class="chips"
 			role="toolbar"
-			aria-label="Eigenschaften"
+			:aria-label="$t('quick.properties')"
 		>
 			<button
 				type="button"
@@ -221,7 +222,7 @@ function submit() {
 				:class="[dueLabel?.bucket, {on: dueLabel || repeat, open: dateOpen}]"
 				@click="panel = null; dateOpen = true"
 			>
-				{{ dueLabel?.text ?? 'Datum' }}{{ repeat ? ' ↻' : '' }}
+				{{ dueLabel?.text ?? $t('quick.date') }}{{ repeat ? ' ↻' : '' }}
 			</button>
 			<button
 				type="button"
@@ -230,7 +231,7 @@ function submit() {
 				:style="uiPriority ? {'--prio': PRIORITY_COLORS[uiPriority]} : undefined"
 				@click="toggle('priority')"
 			>
-				{{ uiPriority ? `Priorität ${uiPriority}` : 'Priorität' }}
+				{{ uiPriority ? $t('priority.n', {n: uiPriority}) : $t('quick.priority') }}
 			</button>
 			<button
 				type="button"
@@ -238,7 +239,7 @@ function submit() {
 				:class="{on: labelNames.length, open: panel === 'labels'}"
 				@click="toggle('labels')"
 			>
-				{{ labelNames.length ? labelNames.map(l => `@${l}`).join(' ') : 'Etiketten' }}
+				{{ labelNames.length ? labelNames.map(l => `@${l}`).join(' ') : $t('quick.labels') }}
 			</button>
 			<button
 				type="button"
@@ -246,7 +247,7 @@ function submit() {
 				:class="{on: picked.projectId !== undefined || parsed.unknownProject === null && targetProjectId !== defaultProjectId, open: panel === 'project'}"
 				@click="toggle('project')"
 			>
-				# {{ projectTitle ?? 'Projekt' }}
+				# {{ projectTitle ?? $t('quick.project') }}
 			</button>
 		</div>
 
@@ -293,8 +294,8 @@ function submit() {
 				>
 					<input
 						v-model="newLabel"
-						placeholder="Neues Etikett"
-						aria-label="Neues Etikett"
+						:placeholder="$t('quick.newLabel')"
+						:aria-label="$t('quick.newLabel')"
 					>
 				</form>
 			</div>
@@ -325,13 +326,13 @@ function submit() {
 				class="btn ghost"
 				@click="cancel"
 			>
-				Abbrechen
+				{{ $t('common.cancel') }}
 			</button>
 			<button
 				class="btn"
 				:disabled="!parsed.title"
 			>
-				Hinzufügen
+				{{ $t('common.add') }}
 			</button>
 		</div>
 	</form>

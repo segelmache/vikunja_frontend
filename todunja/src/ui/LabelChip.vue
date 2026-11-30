@@ -36,7 +36,7 @@ const color = computed(() => labelColor(props.label) ?? 'var(--text-muted)')
 			v-if="removable"
 			type="button"
 			class="remove"
-			:aria-label="`${label.title} entfernen`"
+			:aria-label="$t('common.remove', {title: label.title})"
 			@click.stop="emit('remove')"
 		>×</button>
 	</span>

@@ -31,8 +31,8 @@ function submit() {
 		<input
 			ref="field"
 			v-model="title"
-			placeholder="Name des Abschnitts"
-			aria-label="Name des Abschnitts"
+			:placeholder="$t('section.name')"
+			:aria-label="$t('section.name')"
 			@keydown.esc.stop="open = false; title = ''"
 			@blur="submit"
 		>
@@ -42,7 +42,7 @@ function submit() {
 		class="trigger"
 		@click="show"
 	>
-		+ Abschnitt hinzufügen
+		{{ $t('section.add') }}
 	</button>
 </template>
 

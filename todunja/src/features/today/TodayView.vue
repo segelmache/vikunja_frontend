@@ -19,7 +19,7 @@ const {visible, sections, openCount, sorter} = useTaskView(() => tasks.value, op
 <template>
 	<section>
 		<ViewHeader
-			title="Heute"
+			:title="$t('nav.today')"
 			:viewKey="VIEW_KEY"
 			:count="tasks ? openCount : undefined"
 		/>
@@ -27,7 +27,7 @@ const {visible, sections, openCount, sorter} = useTaskView(() => tasks.value, op
 			v-if="isPending"
 			class="muted"
 		>
-			Lädt …
+			{{ $t('common.loading') }}
 		</p>
 		<DayGroupedTasks
 			v-else-if="options.groupBy === 'date'"
@@ -49,7 +49,7 @@ const {visible, sections, openCount, sorter} = useTaskView(() => tasks.value, op
 				v-if="!visible.length"
 				class="muted empty"
 			>
-				Nichts fällig.
+				{{ $t('today.empty') }}
 			</p>
 		</template>
 	</section>

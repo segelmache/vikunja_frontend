@@ -2,6 +2,7 @@ import type {Task} from '@/api/generated'
 import {useCreateSection, useDeleteSection, useMoveSection, useMoveTask, useRenameSection} from '@/api/queries/sections'
 import {bucketIdOf, positionAfterMove, type Section} from '@/domain/sections'
 import {showToast} from '@/ui/toast'
+import {t} from '@/i18n'
 
 export interface SectionContext {
 	projectId: number
@@ -76,7 +77,7 @@ export function useSectionActions(ctx: () => SectionContext) {
 		const {projectId, viewId} = ctx()
 		if (viewId) {
 			remove.mutate({projectId, viewId, bucketId: section.id}, {
-				onSuccess: () => showToast(`Abschnitt „${section.title}“ gelöscht. Seine Aufgaben liegen jetzt im Standard-Abschnitt.`),
+				onSuccess: () => showToast(t('section.deleted', {title: section.title})),
 			})
 		}
 	}

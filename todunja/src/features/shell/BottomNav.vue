@@ -5,10 +5,10 @@ import Icon, {type IconName} from '@/ui/Icon.vue'
 const today = String(new Date().getDate())
 
 const ITEMS: {route: string, label: string, icon: IconName, text?: string}[] = [
-	{route: 'inbox', label: 'Eingang', icon: 'inbox'},
-	{route: 'today', label: 'Heute', icon: 'today', text: today},
-	{route: 'upcoming', label: 'Demnächst', icon: 'upcoming'},
-	{route: 'browse', label: 'Durchsuchen', icon: 'browse'},
+	{route: 'inbox', label: 'nav.inbox', icon: 'inbox'},
+	{route: 'today', label: 'nav.today', icon: 'today', text: today},
+	{route: 'upcoming', label: 'nav.upcoming', icon: 'upcoming'},
+	{route: 'browse', label: 'nav.browse', icon: 'browse'},
 ]
 </script>
 
@@ -16,14 +16,14 @@ const ITEMS: {route: string, label: string, icon: IconName, text?: string}[] = [
 	<div class="mobile">
 		<button
 			class="fab"
-			aria-label="Aufgabe hinzufügen"
+			:aria-label="$t('nav.addTaskAria')"
 			@click="quickAddOpen = true"
 		>
 			<Icon name="plus" />
 		</button>
 		<nav
 			class="bar"
-			aria-label="Hauptnavigation"
+			:aria-label="$t('nav.main')"
 		>
 			<RouterLink
 				v-for="item in ITEMS"
@@ -36,7 +36,7 @@ const ITEMS: {route: string, label: string, icon: IconName, text?: string}[] = [
 					:name="item.icon"
 					:text="item.text"
 				/>
-				<span>{{ item.label }}</span>
+				<span>{{ $t(item.label) }}</span>
 			</RouterLink>
 		</nav>
 	</div>

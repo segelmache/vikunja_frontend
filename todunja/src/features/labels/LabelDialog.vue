@@ -60,7 +60,7 @@ function remove() {
 <template>
 	<Sheet
 		:open="open"
-		:label="label ? 'Etikett bearbeiten' : 'Neues Etikett'"
+		:label="label ? $t('label.edit') : $t('label.new')"
 		@close="emit('close')"
 	>
 		<form
@@ -68,29 +68,29 @@ function remove() {
 			@submit.prevent="save"
 		>
 			<header>
-				<h2>{{ label ? 'Etikett bearbeiten' : 'Neues Etikett' }}</h2>
+				<h2>{{ label ? $t('label.edit') : $t('label.new') }}</h2>
 				<button
 					type="submit"
 					class="round primary"
 					:disabled="!valid"
-					:aria-label="label ? 'Speichern' : 'Anlegen'"
+					:aria-label="label ? $t('common.save') : $t('common.create')"
 				>
 					<Icon name="check" />
 				</button>
 			</header>
 			<div class="body">
 				<label>
-					<span>Name</span>
+					<span>{{ $t('common.name') }}</span>
 					<input
 						v-model="title"
-						aria-label="Etikettname"
+						:aria-label="$t('label.name')"
 						maxlength="250"
 						autofocus
 					>
-					<small v-if="taken">Dieses Etikett gibt es schon.</small>
+					<small v-if="taken">{{ $t('label.taken') }}</small>
 				</label>
 				<div>
-					<span class="lbl">Farbe</span>
+					<span class="lbl">{{ $t('common.color') }}</span>
 					<ColorSwatches v-model="color" />
 				</div>
 				<div
@@ -103,23 +103,23 @@ function remove() {
 							class="danger"
 							@click="confirming = true"
 						>
-							Löschen …
+							{{ $t('common.delete') }} …
 						</button>
 					</template>
 					<template v-else>
-						<p>Das Etikett wird von allen Aufgaben entfernt.</p>
+						<p>{{ $t('label.deleteNote') }}</p>
 						<button
 							type="button"
 							class="danger"
 							@click="remove"
 						>
-							Wirklich löschen
+							{{ $t('common.deleteConfirm') }}
 						</button>
 						<button
 							type="button"
 							@click="confirming = false"
 						>
-							Abbrechen
+							{{ $t('common.cancel') }}
 						</button>
 					</template>
 				</div>

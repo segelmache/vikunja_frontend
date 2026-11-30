@@ -28,7 +28,7 @@ const adding = ref(false)
 			<button
 				v-if="canAdd"
 				class="plus"
-				:aria-label="`Aufgabe hinzufügen: ${title}`"
+				:aria-label="$t('day.addTask', {title})"
 				@click="adding = !adding"
 			>
 				<Icon name="plus" />

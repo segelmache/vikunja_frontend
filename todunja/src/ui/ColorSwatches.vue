@@ -9,14 +9,14 @@ const model = defineModel<string>({default: ''})
 	<div
 		class="swatches"
 		role="radiogroup"
-		aria-label="Farbe"
+		:aria-label="$t('common.color')"
 	>
 		<button
 			type="button"
 			class="swatch none"
 			role="radio"
 			:aria-checked="!model"
-			aria-label="Keine Farbe"
+			:aria-label="$t('common.noColor')"
 			@click="model = ''"
 		/>
 		<button
@@ -26,7 +26,7 @@ const model = defineModel<string>({default: ''})
 			class="swatch"
 			role="radio"
 			:aria-checked="model === c"
-			:aria-label="`Farbe #${c}`"
+			:aria-label="$t('common.colorHex', {hex: c})"
 			:style="{background: `#${c}`}"
 			@click="model = c"
 		/>

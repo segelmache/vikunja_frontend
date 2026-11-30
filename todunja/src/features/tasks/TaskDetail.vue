@@ -136,7 +136,7 @@ function onDelete() {
 <template>
 	<aside
 		class="detail"
-		aria-label="Aufgabendetails"
+		:aria-label="$t('detail.aria')"
 	>
 		<div class="grab" />
 		<header>
@@ -146,7 +146,7 @@ function onDelete() {
 			># {{ projectTitle }}</span>
 			<button
 				class="icon"
-				aria-label="Schließen"
+				:aria-label="$t('common.close')"
 				@click="emit('close')"
 			>
 				✕
@@ -157,13 +157,13 @@ function onDelete() {
 			v-if="isPending"
 			class="muted"
 		>
-			Lädt …
+			{{ $t('common.loading') }}
 		</p>
 		<p
 			v-else-if="isError || !task"
 			class="muted"
 		>
-			Aufgabe nicht gefunden.
+			{{ $t('detail.notFound') }}
 		</p>
 		<div
 			v-else
@@ -174,7 +174,7 @@ function onDelete() {
 					class="check"
 					role="checkbox"
 					:aria-checked="!!task.done"
-					aria-label="Erledigt"
+					:aria-label="$t('task.completed')"
 					:style="{'--prio': PRIORITY_COLORS[priority]}"
 					:class="{on: task.done}"
 					@click="setDone(task, !task.done)"
@@ -182,7 +182,7 @@ function onDelete() {
 				<input
 					v-model="title"
 					class="title"
-					aria-label="Titel"
+					:aria-label="$t('detail.title')"
 					@blur="saveTitle"
 					@keydown.enter="($event.target as HTMLInputElement).blur()"
 				>
@@ -193,14 +193,14 @@ function onDelete() {
 				class="parent"
 				@click="openTask(parent.id)"
 			>
-				<Icon name="subtasks" /> Unteraufgabe von {{ parent.title }}
+				<Icon name="subtasks" /> {{ $t('detail.parentOf', {title: parent.title}) }}
 			</button>
 
 			<section v-if="sections.length">
-				<h3>Abschnitt</h3>
+				<h3>{{ $t('detail.section') }}</h3>
 				<select
 					:value="currentSection"
-					aria-label="Abschnitt"
+					:aria-label="$t('detail.section')"
 					@change="sectionActions.moveTask(task, Number(($event.target as HTMLSelectElement).value))"
 				>
 					<option
@@ -208,19 +208,19 @@ function onDelete() {
 						:key="s.id"
 						:value="s.id"
 					>
-						{{ s.title }}{{ s.isDone ? ' (erledigt)' : '' }}
+						{{ s.isDone ? $t('detail.sectionDone', {title: s.title}) : s.title }}
 					</option>
 				</select>
 			</section>
 
 			<section>
-				<h3>Beschreibung</h3>
+				<h3>{{ $t('detail.description') }}</h3>
 				<textarea
 					v-if="editable"
 					v-model="description"
 					rows="5"
-					placeholder="Notizen …"
-					aria-label="Beschreibung"
+					:placeholder="$t('detail.notes')"
+					:aria-label="$t('detail.description')"
 					@blur="saveDescription"
 				/>
 				<div
@@ -232,13 +232,13 @@ function onDelete() {
 					v-if="!editable"
 					class="muted"
 				>
-					Formatierter Text wird in dieser Version nur angezeigt.
+					{{ $t('detail.richNote') }}
 				</p>
 			</section>
 
 			<section>
 				<h3>
-					Unteraufgaben<template v-if="subtasks.length">
+					{{ $t('detail.subtasks') }}<template v-if="subtasks.length">
 						· {{ subtasks.filter(t => t.done).length }}/{{ subtasks.length }}
 					</template>
 				</h3>
@@ -255,7 +255,7 @@ function onDelete() {
 							class="check small"
 							role="checkbox"
 							:aria-checked="!!sub.done"
-							:aria-label="sub.done ? 'Wieder öffnen' : 'Erledigen'"
+							:aria-label="sub.done ? $t('task.reopen') : $t('task.complete')"
 							:style="{'--prio': PRIORITY_COLORS[toUiPriority(sub.priority)]}"
 							:class="{on: sub.done}"
 							@click="setDone(sub, !sub.done)"
@@ -268,8 +268,8 @@ function onDelete() {
 						</button>
 						<button
 							class="icon unlink"
-							aria-label="Verknüpfung entfernen"
-							title="Verknüpfung entfernen"
+							:aria-label="$t('detail.unlink')"
+							:title="$t('detail.unlink')"
 							@click="unlinkSubtask.mutate({parentId: task.id!, childId: sub.id!})"
 						>
 							✕
@@ -279,21 +279,21 @@ function onDelete() {
 				<form @submit.prevent="submitSubtask">
 					<input
 						v-model="newSubtask"
-						placeholder="Unteraufgabe hinzufügen"
-						aria-label="Unteraufgabe hinzufügen"
+						:placeholder="$t('detail.addSubtask')"
+						:aria-label="$t('detail.addSubtask')"
 					>
 				</form>
 			</section>
 
 			<section>
-				<h3>Fälligkeit</h3>
+				<h3>{{ $t('detail.due') }}</h3>
 				<button
 					class="datebtn"
 					:class="due?.bucket"
 					@click="dateOpen = true"
 				>
 					<Icon name="today" />
-					<span>{{ due?.text ?? 'Kein Datum' }}</span>
+					<span>{{ due?.text ?? $t('detail.noDate') }}</span>
 					<span
 						v-if="repeatText"
 						class="repeat"
@@ -307,7 +307,7 @@ function onDelete() {
 			/>
 
 			<section>
-				<h3>Priorität</h3>
+				<h3>{{ $t('detail.priority') }}</h3>
 				<div class="prios">
 					<button
 						v-for="p in PRIORITIES"
@@ -323,7 +323,7 @@ function onDelete() {
 			</section>
 
 			<section>
-				<h3>Etiketten</h3>
+				<h3>{{ $t('detail.labels') }}</h3>
 				<div
 					v-if="task.labels?.length"
 					class="labels"
@@ -339,8 +339,8 @@ function onDelete() {
 				<form @submit.prevent="attachLabel(newLabel)">
 					<input
 						v-model="newLabel"
-						placeholder="Etikett hinzufügen"
-						aria-label="Etikett hinzufügen"
+						:placeholder="$t('label.add')"
+						:aria-label="$t('label.add')"
 					>
 				</form>
 				<div class="options">
@@ -362,7 +362,7 @@ function onDelete() {
 				class="danger"
 				@click="onDelete"
 			>
-				Aufgabe löschen
+				{{ $t('detail.deleteTask') }}
 			</button>
 		</div>
 		<DatePickerDialog

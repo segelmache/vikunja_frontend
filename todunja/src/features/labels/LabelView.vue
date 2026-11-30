@@ -39,8 +39,8 @@ const label = computed(() => labels.value?.find(l => l.id === id.value))
 			>
 				<button
 					class="act"
-					aria-label="Etikett bearbeiten"
-					title="Etikett bearbeiten"
+					:aria-label="$t('label.edit')"
+					:title="$t('label.edit')"
 					@click="editing = true"
 				>
 					<Icon name="edit" />
@@ -62,7 +62,7 @@ const label = computed(() => labels.value?.find(l => l.id === id.value))
 			v-if="isPending"
 			class="muted"
 		>
-			Lädt …
+			{{ $t('common.loading') }}
 		</p>
 		<template v-else>
 			<DayGroupedTasks
@@ -86,7 +86,7 @@ const label = computed(() => labels.value?.find(l => l.id === id.value))
 				v-if="!visible.length"
 				class="muted empty"
 			>
-				Keine passenden Aufgaben mit diesem Etikett.
+				{{ $t('label.none') }}
 			</p>
 		</template>
 	</section>

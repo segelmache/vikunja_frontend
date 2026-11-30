@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {currentLocale} from '@/i18n'
 import DOMPurify from 'dompurify'
 import {ref} from 'vue'
 import {useAddComment, useComments, useDeleteComment} from '@/api/queries/comments'
@@ -13,7 +14,7 @@ const add = useAddComment()
 const del = useDeleteComment()
 const draft = ref('')
 
-const when = (iso: string | undefined) => iso ? new Date(iso).toLocaleString('de', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''
+const when = (iso: string | undefined) => iso ? new Date(iso).toLocaleString(currentLocale(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''
 
 function submit() {
 	const html = plainToHtml(draft.value)
@@ -27,7 +28,7 @@ function submit() {
 <template>
 	<section>
 		<h3>
-			Kommentare<template v-if="comments?.length">
+			{{ $t('comment.heading') }}<template v-if="comments?.length">
 				· {{ comments.length }}
 			</template>
 		</h3>
@@ -45,7 +46,7 @@ function submit() {
 					<button
 						v-if="c.author?.id === user?.id"
 						class="del"
-						aria-label="Kommentar löschen"
+						:aria-label="$t('comment.delete')"
 						@click="del.mutate({taskId, commentId: c.id!})"
 					>
 						✕
@@ -62,8 +63,8 @@ function submit() {
 			<textarea
 				v-model="draft"
 				rows="2"
-				placeholder="Kommentar schreiben …"
-				aria-label="Kommentar schreiben"
+				:placeholder="$t('comment.write')"
+				:aria-label="$t('comment.writeAria')"
 				@keydown.enter.ctrl.prevent="submit"
 				@keydown.enter.meta.prevent="submit"
 			/>
@@ -71,7 +72,7 @@ function submit() {
 				type="submit"
 				:disabled="!draft.trim()"
 			>
-				Senden
+				{{ $t('comment.send') }}
 			</button>
 		</form>
 	</section>

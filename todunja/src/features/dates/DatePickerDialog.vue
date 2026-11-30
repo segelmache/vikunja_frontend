@@ -26,7 +26,7 @@ function onApply(result: DatePickerResult) {
 <template>
 	<Sheet
 		:open="open"
-		label="Datum wählen"
+		:label="$t('picker.title')"
 		@close="emit('close')"
 	>
 		<DatePicker

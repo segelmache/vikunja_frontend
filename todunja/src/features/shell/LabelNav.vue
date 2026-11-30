@@ -12,11 +12,11 @@ const creating = ref(false)
 <template>
 	<div>
 		<div class="heading">
-			<h2>Etiketten</h2>
+			<h2>{{ $t('label.heading') }}</h2>
 			<button
 				class="add"
-				aria-label="Etikett hinzufügen"
-				title="Etikett hinzufügen"
+				:aria-label="$t('label.add')"
+				:title="$t('label.add')"
 				@click="creating = true"
 			>
 				<Icon name="plus" />

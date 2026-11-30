@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {currentLocale} from '@/i18n'
 import {computed} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import type {Task} from '@/api/generated'
@@ -29,7 +30,7 @@ const due = computed(() => {
 	}
 	const date = parseDue(props.task.due_date)
 	return date && hasTime(date)
-		? {text: date.toLocaleTimeString('de', {hour: '2-digit', minute: '2-digit'}), bucket: 'later' as const}
+		? {text: date.toLocaleTimeString(currentLocale(), {hour: '2-digit', minute: '2-digit'}), bucket: 'later' as const}
 		: null
 })
 const color = computed(() => PRIORITY_COLORS[toUiPriority(props.task.priority)])
@@ -53,7 +54,7 @@ function open() {
 			class="check"
 			role="checkbox"
 			:aria-checked="!!task.done"
-			:aria-label="task.done ? 'Wieder öffnen' : 'Erledigen'"
+			:aria-label="task.done ? $t('task.reopen') : $t('task.complete')"
 			:style="{'--prio': color}"
 			@click="setDone(task, !task.done)"
 		/>
@@ -81,7 +82,7 @@ function open() {
 				<span
 					v-if="progress"
 					class="progress"
-					:title="`${progress.done} von ${progress.total} Unteraufgaben erledigt`"
+					:title="$t('task.subtasksDone', {done: progress.done, total: progress.total})"
 				><Icon name="subtasks" /> {{ progress.done }}/{{ progress.total }}</span>
 				<LabelChip
 					v-for="label in task.labels"

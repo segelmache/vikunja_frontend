@@ -7,7 +7,7 @@ const update = useUpdateProject()
 
 <template>
 	<details v-if="archived?.length">
-		<summary>Archiv ({{ archived.length }})</summary>
+		<summary>{{ $t('project.archive') }} ({{ archived.length }})</summary>
 		<ul>
 			<li
 				v-for="p in archived"
@@ -15,7 +15,7 @@ const update = useUpdateProject()
 			>
 				<span class="title">{{ p.title }}</span>
 				<button @click="update.mutate({project: p, changes: {is_archived: false}})">
-					Wiederherstellen
+					{{ $t('project.restore') }}
 				</button>
 			</li>
 		</ul>

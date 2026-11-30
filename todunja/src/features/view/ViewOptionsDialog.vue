@@ -1,14 +1,14 @@
 <script setup lang="ts">
+import {t} from '@/i18n'
 import {useViewOptions} from '@/api/queries/viewOptions'
 import {
 	DATE_FILTERS,
 	GROUPS,
 	LAYOUTS,
-	ORDER_LABELS,
+	orderLabel,
 	sortsFor,
 	type DateFilter,
 	type GroupBy,
-	type Layout,
 	type SortBy,
 } from '@/domain/viewOptions'
 import {computed} from 'vue'
@@ -22,17 +22,13 @@ const {options, customized, update, reset} = useViewOptions(() => props.viewKey)
 
 // Layout and section grouping only exist for projects that have sections.
 const groups = computed(() => GROUPS.filter(g => g !== 'section' || props.hasSections))
-const LAYOUT_LABELS: Record<Layout, string> = {list: 'Liste', board: 'Board'}
-const GROUP_LABELS: Record<GroupBy, string> = {date: 'Datum', section: 'Abschnitt', none: 'Keine', priority: 'Priorität', project: 'Projekt', label: 'Etikett'}
-const SORT_LABELS: Record<SortBy, string> = {date: 'Datum', priority: 'Priorität', name: 'Name', created: 'Erstellt', manual: 'Manuell'}
-const DATE_LABELS: Record<DateFilter, string> = {all: 'Alle', overdue: 'Überfällig', today: 'Heute', week: 'Nächste 7 Tage', none: 'Ohne Datum'}
-const PRIORITY_FILTERS = [
-	{value: 'all', label: 'Alle'},
-	{value: 1, label: 'Priorität 1'},
-	{value: 2, label: 'Priorität 2'},
-	{value: 3, label: 'Priorität 3'},
-	{value: 4, label: 'Ohne Priorität'},
-]
+const PRIORITY_FILTERS = computed(() => [
+	{value: 'all', label: t('options.prioAll')},
+	{value: 1, label: t('priority.n', {n: 1})},
+	{value: 2, label: t('priority.n', {n: 2})},
+	{value: 3, label: t('priority.n', {n: 3})},
+	{value: 4, label: t('priority.none')},
+])
 
 const num = (v: string) => v === 'all' ? 'all' : Number(v)
 </script>
@@ -40,16 +36,16 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 <template>
 	<Sheet
 		:open="open"
-		label="Anzeige"
+		:label="$t('options.title')"
 		@close="emit('close')"
 	>
 		<header>
 			<span />
-			<h2>Anzeige</h2>
+			<h2>{{ $t('options.title') }}</h2>
 			<button
 				type="button"
 				class="round primary"
-				aria-label="Fertig"
+				:aria-label="$t('common.done')"
 				@click="emit('close')"
 			>
 				<Icon name="check" />
@@ -58,11 +54,11 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 
 		<div class="body">
 			<template v-if="hasSections">
-				<h3>Layout</h3>
+				<h3>{{ $t('options.layout') }}</h3>
 				<div
 					class="layouts"
 					role="radiogroup"
-					aria-label="Layout"
+					:aria-label="$t('options.layout')"
 				>
 					<button
 						v-for="l in LAYOUTS"
@@ -78,29 +74,29 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 							class="glyph"
 							:class="l"
 						><i /><i /><i /></span>
-						{{ LAYOUT_LABELS[l] }}
+						{{ l === 'list' ? $t('options.layoutList') : $t('options.layoutBoard') }}
 					</button>
 				</div>
 			</template>
 
 			<div class="group spaced">
 				<label class="row">
-					<span class="name">Erledigte Aufgaben</span>
+					<span class="name">{{ $t('options.showCompleted') }}</span>
 					<input
 						type="checkbox"
 						class="switch"
 						role="switch"
 						:checked="options.showCompleted"
-						aria-label="Erledigte Aufgaben anzeigen"
+						:aria-label="$t('options.showCompletedAria')"
 						@change="update({showCompleted: ($event.target as HTMLInputElement).checked})"
 					>
 				</label>
 			</div>
 
-			<h3>Sortieren</h3>
+			<h3>{{ $t('options.sorting') }}</h3>
 			<div class="group">
 				<label class="row">
-					<span class="name">Gruppierung</span>
+					<span class="name">{{ $t('options.groupBy') }}</span>
 					<select
 						:value="options.groupBy"
 						@change="update({groupBy: ($event.target as HTMLSelectElement).value as GroupBy})"
@@ -109,11 +105,11 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 							v-for="g in groups"
 							:key="g"
 							:value="g"
-						>{{ GROUP_LABELS[g] }}</option>
+						>{{ $t(`options.group.${g}`) }}</option>
 					</select>
 				</label>
 				<label class="row">
-					<span class="name">Sortierung</span>
+					<span class="name">{{ $t('options.sortBy') }}</span>
 					<select
 						:value="options.sortBy"
 						@change="update({sortBy: ($event.target as HTMLSelectElement).value as SortBy})"
@@ -122,28 +118,28 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 							v-for="s in sortsFor(viewKey)"
 							:key="s"
 							:value="s"
-						>{{ SORT_LABELS[s] }}</option>
+						>{{ $t(`options.sort.${s}`) }}</option>
 					</select>
 				</label>
 				<label
 					v-if="options.sortBy !== 'manual'"
 					class="row"
 				>
-					<span class="name">Reihenfolge</span>
+					<span class="name">{{ $t('options.order.label') }}</span>
 					<select
 						:value="options.order"
 						@change="update({order: ($event.target as HTMLSelectElement).value as 'asc' | 'desc'})"
 					>
-						<option value="asc">{{ ORDER_LABELS[options.sortBy].asc }}</option>
-						<option value="desc">{{ ORDER_LABELS[options.sortBy].desc }}</option>
+						<option value="asc">{{ orderLabel(options.sortBy, 'asc') }}</option>
+						<option value="desc">{{ orderLabel(options.sortBy, 'desc') }}</option>
 					</select>
 				</label>
 			</div>
 
-			<h3>Filter</h3>
+			<h3>{{ $t('options.filter') }}</h3>
 			<div class="group">
 				<label class="row">
-					<span class="name">Datum</span>
+					<span class="name">{{ $t('options.date') }}</span>
 					<select
 						:value="options.dateFilter"
 						@change="update({dateFilter: ($event.target as HTMLSelectElement).value as DateFilter})"
@@ -152,11 +148,11 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 							v-for="d in DATE_FILTERS"
 							:key="d"
 							:value="d"
-						>{{ DATE_LABELS[d] }}</option>
+						>{{ $t(`options.dateFilter.${d}`) }}</option>
 					</select>
 				</label>
 				<label class="row">
-					<span class="name">Priorität</span>
+					<span class="name">{{ $t('options.priority') }}</span>
 					<select
 						:value="options.priorityFilter"
 						@change="update({priorityFilter: num(($event.target as HTMLSelectElement).value) as never})"
@@ -176,7 +172,7 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 				class="reset"
 				@click="reset"
 			>
-				Zurücksetzen
+				{{ $t('options.reset') }}
 			</button>
 		</div>
 	</Sheet>

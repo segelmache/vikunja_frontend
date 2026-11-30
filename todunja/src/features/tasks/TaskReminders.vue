@@ -2,7 +2,7 @@
 import {computed, ref} from 'vue'
 import type {Task, TaskReminder} from '@/api/generated'
 import {parseDue} from '@/domain/dates'
-import {describeReminder, RELATIVE_PRESETS, withoutReminder, withReminder} from '@/domain/reminders'
+import {describeReminder, presetLabel, RELATIVE_PRESETS, withoutReminder, withReminder} from '@/domain/reminders'
 
 const props = defineProps<{task: Task}>()
 const emit = defineEmits<{change: [reminders: TaskReminder[]]}>()
@@ -26,7 +26,7 @@ function addAbsolute() {
 
 <template>
 	<section>
-		<h3>Erinnerungen</h3>
+		<h3>{{ $t('reminder.heading') }}</h3>
 		<ul
 			v-if="reminders.length"
 			class="list"
@@ -37,7 +37,7 @@ function addAbsolute() {
 			>
 				<span>{{ describeReminder(r) }}</span>
 				<button
-					aria-label="Erinnerung entfernen"
+					:aria-label="$t('reminder.remove')"
 					@click="emit('change', withoutReminder(reminders, r))"
 				>
 					✕
@@ -53,14 +53,14 @@ function addAbsolute() {
 				:key="p.seconds"
 				@click="addRelative(p.seconds)"
 			>
-				+ {{ p.label }}
+				+ {{ presetLabel(p.key) }}
 			</button>
 		</div>
 		<form @submit.prevent="addAbsolute">
 			<input
 				v-model="when"
 				type="datetime-local"
-				aria-label="Erinnerung zu einem Zeitpunkt"
+				:aria-label="$t('reminder.at')"
 				@change="addAbsolute"
 			>
 		</form>

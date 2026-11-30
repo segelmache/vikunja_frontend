@@ -49,7 +49,7 @@ function rescheduleOverdue() {
 
 		<DaySection
 			v-if="groups.overdue.length"
-			title="Überfällig"
+			:title="$t('day.overdue')"
 			:tasks="groups.overdue"
 			:projectId="projectId"
 			:showProject="showProject"
@@ -59,7 +59,7 @@ function rescheduleOverdue() {
 					class="reschedule"
 					@click="rescheduleOverdue"
 				>
-					Umplanen
+					{{ $t('day.reschedule') }}
 				</button>
 			</template>
 		</DaySection>

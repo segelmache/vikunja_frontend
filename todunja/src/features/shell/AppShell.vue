@@ -74,7 +74,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 			<button
 				v-if="sidebarCollapsed"
 				class="reopen"
-				aria-label="Seitenleiste öffnen"
+				:aria-label="$t('nav.open')"
 				@click="sidebarCollapsed = false"
 			>
 				☰

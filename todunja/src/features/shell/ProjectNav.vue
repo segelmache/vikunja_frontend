@@ -33,7 +33,7 @@ const favorites = computed(() => favoriteProjects(projects.value ?? []))
 	<div>
 		<template v-if="favorites.length">
 			<div class="heading">
-				<h2>Favoriten</h2>
+				<h2>{{ $t('project.favorites') }}</h2>
 			</div>
 			<ul class="list">
 				<ProjectNavItem
@@ -45,11 +45,11 @@ const favorites = computed(() => favoriteProjects(projects.value ?? []))
 		</template>
 
 		<div class="heading">
-			<h2>Projekte</h2>
+			<h2>{{ $t('project.heading') }}</h2>
 			<button
 				class="add"
-				aria-label="Projekt hinzufügen"
-				title="Projekt hinzufügen"
+				:aria-label="$t('project.add')"
+				:title="$t('project.add')"
 				@click="creating = true"
 			>
 				<Icon name="plus" />
@@ -59,7 +59,7 @@ const favorites = computed(() => favoriteProjects(projects.value ?? []))
 			v-if="isPending"
 			class="muted"
 		>
-			Lädt …
+			{{ $t('common.loading') }}
 		</p>
 		<ul
 			v-else

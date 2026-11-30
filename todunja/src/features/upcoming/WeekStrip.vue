@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import {currentLocale} from '@/i18n'
 import {computed, ref, watch} from 'vue'
 import {addDays, startOfDay} from '@/domain/dates'
-import {dayKey, WEEKDAY_INITIALS, weekOf} from '@/domain/grouping'
+import {dayKey, weekdayInitials, weekOf} from '@/domain/grouping'
 import Icon from '@/ui/Icon.vue'
 
 const props = defineProps<{selected: Date, counts: Record<string, number>}>()
@@ -10,8 +11,9 @@ const emit = defineEmits<{select: [date: Date]}>()
 const anchor = ref(props.selected)
 watch(() => props.selected, value => anchor.value = value)
 
+const initials = computed(() => weekdayInitials(currentLocale()))
 const days = computed(() => weekOf(anchor.value))
-const month = computed(() => anchor.value.toLocaleDateString('de', {month: 'short', year: 'numeric'}))
+const month = computed(() => anchor.value.toLocaleDateString(currentLocale(), {month: 'short', year: 'numeric'}))
 const todayKey = dayKey(startOfDay(new Date()))
 
 function shift(weeks: number) {
@@ -28,7 +30,7 @@ function shift(weeks: number) {
 			<span class="month">{{ month }}</span>
 			<button
 				class="nav"
-				aria-label="Vorherige Woche"
+				:aria-label="$t('upcoming.prevWeek')"
 				@click="shift(-1)"
 			>
 				<Icon
@@ -38,7 +40,7 @@ function shift(weeks: number) {
 			</button>
 			<button
 				class="nav"
-				aria-label="Nächste Woche"
+				:aria-label="$t('upcoming.nextWeek')"
 				@click="shift(1)"
 			>
 				<Icon name="chevron" />
@@ -47,17 +49,17 @@ function shift(weeks: number) {
 		<div
 			class="days"
 			role="group"
-			aria-label="Woche"
+			:aria-label="$t('upcoming.week')"
 		>
 			<button
 				v-for="(day, i) in days"
 				:key="dayKey(day)"
 				class="day"
 				:class="{selected: dayKey(day) === dayKey(selected), today: dayKey(day) === todayKey}"
-				:aria-label="day.toLocaleDateString('de', {weekday: 'long', day: 'numeric', month: 'long'})"
+				:aria-label="day.toLocaleDateString(currentLocale(), {weekday: 'long', day: 'numeric', month: 'long'})"
 				@click="emit('select', day)"
 			>
-				<span class="wd">{{ WEEKDAY_INITIALS[i] }}</span>
+				<span class="wd">{{ initials[i] }}</span>
 				<span class="num">{{ day.getDate() }}</span>
 				<span
 					class="dot"

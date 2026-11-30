@@ -1,5 +1,6 @@
 import type {Label, Project, Task} from '@/api/generated'
 import {addDays, dueBucket, parseDue, startOfDay} from './dates'
+import {currentLocale, t} from '@/i18n'
 import {toUiPriority, type UiPriority} from './priority'
 
 export type GroupBy = 'date' | 'none' | 'section' | 'priority' | 'project' | 'label'
@@ -113,7 +114,7 @@ export function sortTasksBy(tasks: Task[], options: Pick<ViewOptions, 'sortBy' |
 				// asc = most important first (P1)
 				return (toUiPriority(a.priority) - toUiPriority(b.priority)) * dir || byId(a, b)
 			case 'name':
-				return (a.title ?? '').localeCompare(b.title ?? '', 'de', {sensitivity: 'base'}) * dir || byId(a, b)
+				return (a.title ?? '').localeCompare(b.title ?? '', currentLocale(), {sensitivity: 'base'}) * dir || byId(a, b)
 			case 'created':
 				return byId(a, b) * dir
 			case 'manual':
@@ -148,39 +149,33 @@ export function groupTasks(
 		case 'section':
 			return tasks.length ? [{key: 'all', title: '', tasks}] : []
 		case 'priority':
-			for (const t of tasks) {
-				const p = toUiPriority(t.priority)
-				add(`p${p}`, p === 4 ? 'Ohne Priorität' : `Priorität ${p}`, t)
+			for (const task of tasks) {
+				const p = toUiPriority(task.priority)
+				add(`p${p}`, p === 4 ? t('priority.none') : t('priority.n', {n: p}), task)
 			}
 			return [...buckets.values()].sort((a, b) => a.key.localeCompare(b.key))
 		case 'project': {
-			const titleOf = (id?: number) => ctx.projects.find(p => p.id === id)?.title ?? 'Ohne Projekt'
-			for (const t of tasks) {
-				add(`project-${t.project_id}`, titleOf(t.project_id), t)
+			const titleOf = (id?: number) => ctx.projects.find(p => p.id === id)?.title ?? t('group.noProject')
+			for (const task of tasks) {
+				add(`project-${task.project_id}`, titleOf(task.project_id), task)
 			}
-			return [...buckets.values()].sort((a, b) => a.title.localeCompare(b.title, 'de'))
+			return [...buckets.values()].sort((a, b) => a.title.localeCompare(b.title, currentLocale()))
 		}
 		case 'label': {
-			for (const t of tasks) {
-				const first = t.labels?.[0]
+			for (const task of tasks) {
+				const first = task.labels?.[0]
 				if (first) {
-					add(`label-${first.id}`, first.title ?? '', t)
+					add(`label-${first.id}`, first.title ?? '', task)
 				} else {
-					add('none', 'Ohne Etikett', t)
+					add('none', t('group.noLabel'), task)
 				}
 			}
 			// "No label" last, the rest alphabetical
 			return [...buckets.values()].sort((a, b) =>
-				Number(a.key === 'none') - Number(b.key === 'none') || a.title.localeCompare(b.title, 'de'))
+				Number(a.key === 'none') - Number(b.key === 'none') || a.title.localeCompare(b.title, currentLocale()))
 		}
 	}
 }
 
 // --- labels for the options sheet ------------------------------------------------------------------
-export const ORDER_LABELS: Record<SortBy, {asc: string, desc: string}> = {
-	date: {asc: 'Früheste zuerst', desc: 'Späteste zuerst'},
-	priority: {asc: 'Wichtigste zuerst', desc: 'Unwichtigste zuerst'},
-	name: {asc: 'A bis Z', desc: 'Z bis A'},
-	created: {asc: 'Älteste zuerst', desc: 'Neueste zuerst'},
-	manual: {asc: 'Wie angeordnet', desc: 'Wie angeordnet'},
-}
+export const orderLabel = (sort: SortBy, order: 'asc' | 'desc'): string => t(`options.order.${sort}.${order}`)

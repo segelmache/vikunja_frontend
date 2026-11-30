@@ -9,7 +9,7 @@ const {data: user} = useCurrentUser()
 	<ProjectTasks
 		v-if="user?.settings?.default_project_id"
 		:projectId="user.settings.default_project_id"
-		title="Eingang"
+		:title="$t('nav.inbox')"
 		viewKey="inbox"
 	/>
 </template>

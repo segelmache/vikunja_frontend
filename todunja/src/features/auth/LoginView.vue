@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {t} from '@/i18n'
 import {ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {useQueryClient} from '@tanstack/vue-query'
@@ -27,11 +28,11 @@ async function submit() {
 		// Vikunja answers with a dedicated error when 2FA is on and no passcode was sent.
 		if (/totp|passcode/i.test(problem.detail ?? '')) {
 			needsTotp.value = true
-			error.value = totp.value ? 'Code ungültig.' : ''
+			error.value = totp.value ? t('login.badCode') : ''
 		} else if (problem.status === 412 || problem.status === 401) {
-			error.value = 'Benutzername oder Passwort falsch.'
+			error.value = t('login.badCredentials')
 		} else {
-			error.value = problem.detail ?? 'Anmeldung fehlgeschlagen.'
+			error.value = problem.detail ?? t('login.failed')
 		}
 	} finally {
 		busy.value = false
@@ -47,7 +48,7 @@ async function submit() {
 		>
 			<h1>Todunja</h1>
 			<label>
-				Benutzername
+				{{ $t('login.username') }}
 				<input
 					v-model="username"
 					autocomplete="username"
@@ -56,7 +57,7 @@ async function submit() {
 				>
 			</label>
 			<label>
-				Passwort
+				{{ $t('login.password') }}
 				<input
 					v-model="password"
 					type="password"
@@ -65,7 +66,7 @@ async function submit() {
 				>
 			</label>
 			<label v-if="needsTotp">
-				Zwei-Faktor-Code
+				{{ $t('login.totp') }}
 				<input
 					v-model="totp"
 					inputmode="numeric"
@@ -84,7 +85,7 @@ async function submit() {
 				class="btn"
 				:disabled="busy"
 			>
-				Anmelden
+				{{ $t('login.submit') }}
 			</button>
 		</form>
 	</main>

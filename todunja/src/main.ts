@@ -1,6 +1,7 @@
 import {createApp} from 'vue'
 import {VueQueryPlugin, QueryClient, MutationCache} from '@tanstack/vue-query'
 import App from './App.vue'
+import {i18n} from './i18n'
 import {router} from './router'
 import {configureApiClient} from './api/http'
 import {setDefaultDueTime} from './domain/time'
@@ -22,4 +23,7 @@ configureApiClient(() => {
 	void router.push({name: 'login'})
 })
 
-createApp(App).use(VueQueryPlugin, {queryClient}).use(router).mount('#app')
+// The remembered language is applied before the first render; the account's setting follows once loaded.
+document.documentElement.lang = i18n.global.locale.value
+
+createApp(App).use(VueQueryPlugin, {queryClient}).use(router).use(i18n).mount('#app')

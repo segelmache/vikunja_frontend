@@ -57,7 +57,7 @@ const loading = computed(() => isPending.value || sectionsPending.value)
 			v-if="loading"
 			class="muted"
 		>
-			Lädt …
+			{{ $t('common.loading') }}
 		</p>
 		<BoardView
 			v-else-if="board && viewId"
@@ -99,7 +99,7 @@ const loading = computed(() => isPending.value || sectionsPending.value)
 					v-if="!visible.length && !adding"
 					class="empty"
 				>
-					{{ tasks?.length ? 'Keine Aufgaben passen zu den Filtern.' : 'Alles erledigt. Zeit für einen Kaffee ☕' }}
+					{{ tasks?.length ? $t('project.noMatch') : $t('project.empty') }}
 				</p>
 				<QuickAddForm
 					v-if="adding"
@@ -112,7 +112,7 @@ const loading = computed(() => isPending.value || sectionsPending.value)
 					class="add"
 					@click="adding = true"
 				>
-					+ Aufgabe hinzufügen
+					{{ $t('nav.addTask') }}
 				</button>
 			</template>
 		</template>

@@ -1,5 +1,6 @@
 import type {Task} from '@/api/generated'
 import {addDays, dueBucket, parseDue, startOfDay} from './dates'
+import {currentLocale, tIn} from '@/i18n'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -47,11 +48,11 @@ export function groupByDay(tasks: Task[], now: Date = new Date(), sorter: (tasks
 }
 
 // "30. Nov. · Heute · Montag", "3. Dez. · Donnerstag"
-export function dayTitle(date: Date, now: Date = new Date(), locale = 'de'): string {
+export function dayTitle(date: Date, now: Date = new Date(), locale: string = currentLocale()): string {
 	const day = date.toLocaleDateString(locale, {day: 'numeric', month: 'short'})
 	const weekday = date.toLocaleDateString(locale, {weekday: 'long'})
 	const diff = Math.round((startOfDay(date).getTime() - startOfDay(now).getTime()) / 86_400_000)
-	const relative = diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : null
+	const relative = diff === 0 ? tIn(locale, 'common.today') : diff === 1 ? tIn(locale, 'common.tomorrow') : null
 	return [day, relative, weekday].filter(Boolean).join(' · ')
 }
 
@@ -62,7 +63,9 @@ export function weekOf(date: Date): Date[] {
 	return Array.from({length: 7}, (_, i) => addDays(monday, i))
 }
 
-export const WEEKDAY_INITIALS = ['M', 'D', 'M', 'D', 'F', 'S', 'S']
+// Single letters, Monday first (a fixed Monday is used only to get the weekday names).
+export const weekdayInitials = (locale: string = currentLocale()): string[] =>
+	Array.from({length: 7}, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, {weekday: 'narrow'}))
 
 export function countByDay(tasks: Task[]): Record<string, number> {
 	const counts: Record<string, number> = {}

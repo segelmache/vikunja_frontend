@@ -111,3 +111,15 @@ The task detail lists comments (plain text in, sanitized HTML out; own comments 
 reminders: a point in time, or relative to the due date (at due time, 10 min, 1 h, 1 day before).
 Reminders are written through the task merge patch (the list is replaced as a whole). The Inbox is
 fixed in the project list and cannot be dragged.
+
+## Language
+
+The UI is available in German and English (vue-i18n, `src/i18n/de.ts` is the source, `en.ts` has to
+have the same keys, which the type and a test check). "Durchsuchen" has a language picker
+(Automatisch / Deutsch / English); the choice is stored in `frontend_settings.todunja.locale` and
+mirrored in `localStorage` so the first paint and the login page already use it. "Automatisch"
+follows `navigator.language` (`de*` is German, everything else English). Dates, weekday names and
+sorting use the active locale; pure formatters take an optional `locale` argument. Messages use
+vue-i18n syntax: write a literal `@` as `{'@'}`. Quick add understands English and German phrases
+whichever language the UI is in; only its hint texts are translated. Task titles, project, label
+and section names are user data and never translated. Weeks start on Monday in both languages.

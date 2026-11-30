@@ -29,15 +29,15 @@ const editing = ref(false)
 				class="act"
 				:class="{on: project.is_favorite}"
 				:aria-pressed="!!project.is_favorite"
-				:aria-label="project.is_favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten'"
+				:aria-label="project.is_favorite ? $t('project.unfavorite') : $t('project.favoriteAdd')"
 				@click="update.mutate({project, changes: {is_favorite: !project.is_favorite}})"
 			>
 				<Icon name="star" />
 			</button>
 			<button
 				class="act"
-				aria-label="Projekt bearbeiten"
-				title="Projekt bearbeiten"
+				:aria-label="$t('project.edit')"
+				:title="$t('project.edit')"
 				@click="editing = true"
 			>
 				<Icon name="edit" />

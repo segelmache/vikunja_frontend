@@ -49,7 +49,7 @@ const adding = ref(false)
 			class="add"
 			@click="adding = true"
 		>
-			+ Aufgabe hinzufügen
+			{{ $t('section.addTask') }}
 		</button>
 	</section>
 </template>

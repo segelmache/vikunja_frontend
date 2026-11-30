@@ -23,12 +23,12 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 					class="link"
 					@click="signOut"
 				>
-					Abmelden
+					{{ $t('nav.signOut') }}
 				</button>
 				<button
 					class="link"
-					aria-label="Seitenleiste einklappen"
-					title="Einklappen (M)"
+					:aria-label="$t('nav.collapse')"
+					:title="$t('nav.collapseTitle')"
 					@click="sidebarCollapsed = true"
 				>
 					«
@@ -36,12 +36,12 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 			</span>
 		</header>
 
-		<nav aria-label="Navigation">
+		<nav :aria-label="$t('nav.navigation')">
 			<button
 				class="newtask"
 				@click="quickAddOpen = true"
 			>
-				+ Aufgabe hinzufügen <kbd>Q</kbd>
+				{{ $t('nav.addTask') }} <kbd>Q</kbd>
 			</button>
 			<ul class="list">
 				<li>
@@ -50,7 +50,7 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 						class="item"
 						exactActiveClass="router-link-active"
 					>
-						Eingang
+						{{ $t('nav.inbox') }}
 					</RouterLink>
 				</li>
 				<li>
@@ -59,7 +59,7 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 						class="item today"
 						exactActiveClass="router-link-active"
 					>
-						Heute <span
+						{{ $t('nav.today') }} <span
 							v-if="todayCount"
 							class="count"
 						>{{ todayCount }}</span>
@@ -71,7 +71,7 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 						class="item"
 						exactActiveClass="router-link-active"
 					>
-						Demnächst
+						{{ $t('nav.upcoming') }}
 					</RouterLink>
 				</li>
 			</ul>

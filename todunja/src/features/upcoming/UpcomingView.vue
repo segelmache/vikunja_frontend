@@ -30,7 +30,7 @@ const visible = computed(() => (tasks.value ?? []).filter(task => {
 
 <template>
 	<section>
-		<h1>Demnächst</h1>
+		<h1>{{ $t('nav.upcoming') }}</h1>
 		<WeekStrip
 			:selected="selected"
 			:counts="counts"
@@ -40,7 +40,7 @@ const visible = computed(() => (tasks.value ?? []).filter(task => {
 			v-if="isPending"
 			class="muted"
 		>
-			Lädt …
+			{{ $t('common.loading') }}
 		</p>
 		<DayGroupedTasks
 			v-else

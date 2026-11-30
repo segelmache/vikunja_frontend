@@ -20,7 +20,7 @@ watch(quickAddOpen, open => {
 	<dialog
 		ref="dialog"
 		class="dialog"
-		aria-label="Neue Aufgabe"
+		:aria-label="$t('quick.new')"
 		@close="quickAddOpen = false"
 		@click.self="quickAddOpen = false"
 	>

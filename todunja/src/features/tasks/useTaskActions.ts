@@ -1,6 +1,7 @@
 import type {Task} from '@/api/generated'
 import {useDeleteTask, useRestoreTask, useUpdateTask} from '@/api/queries/tasks'
 import {showToast} from '@/ui/toast'
+import {t} from '@/i18n'
 
 // User-facing task operations, each with an undo toast where it makes sense.
 export function useTaskActions() {
@@ -13,9 +14,9 @@ export function useTaskActions() {
 			onSuccess: updated => {
 				// A repeating task comes back as not done, with its next due date.
 				if (done && updated.done) {
-					showToast('Aufgabe erledigt', {action: {label: 'Rückgängig', run: () => setDone(task, false)}})
+					showToast(t('task.done'), {action: {label: t('common.undo'), run: () => setDone(task, false)}})
 				} else if (done) {
-					showToast('Wiederholt sich: nächster Termin gesetzt')
+					showToast(t('task.repeats'))
 				}
 			},
 		})
@@ -23,8 +24,8 @@ export function useTaskActions() {
 
 	function remove(task: Task): void {
 		del.mutate(task.id!, {
-			onSuccess: () => showToast('Aufgabe gelöscht', {
-				action: {label: 'Rückgängig', run: () => restore.mutate(task.id!)},
+			onSuccess: () => showToast(t('task.deleted'), {
+				action: {label: t('common.undo'), run: () => restore.mutate(task.id!)},
 			}),
 		})
 	}

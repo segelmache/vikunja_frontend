@@ -1,3 +1,5 @@
+import {currentLocale, tIn} from '@/i18n'
+
 // Vikunja stores "no date" as the Go zero time. Dates at exactly 00:00 local time are
 // treated as all-day by convention; Todunja only uses this for display.
 export type DueBucket = 'none' | 'overdue' | 'today' | 'tomorrow' | 'later'
@@ -45,7 +47,7 @@ export interface DueLabel {
 	bucket: DueBucket
 }
 
-export function formatDue(due: string | null | undefined, now: Date = new Date(), locale = 'de'): DueLabel | null {
+export function formatDue(due: string | null | undefined, now: Date = new Date(), locale: string = currentLocale()): DueLabel | null {
 	const date = parseDue(due)
 	if (!date) {
 		return null
@@ -55,9 +57,9 @@ export function formatDue(due: string | null | undefined, now: Date = new Date()
 	const today = startOfDay(now)
 	let day: string
 	if (bucket === 'today') {
-		day = 'Heute'
+		day = tIn(locale, 'common.today')
 	} else if (bucket === 'tomorrow') {
-		day = 'Morgen'
+		day = tIn(locale, 'common.tomorrow')
 	} else if (date >= today && date < addDays(today, 7)) {
 		day = date.toLocaleDateString(locale, {weekday: 'long'})
 	} else {

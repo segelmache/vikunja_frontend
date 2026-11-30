@@ -42,8 +42,8 @@ function openTask(projectId: number | undefined, id: number | undefined) {
 			<input
 				v-model="text"
 				type="search"
-				placeholder="Aufgaben, Projekte, Etiketten suchen"
-				aria-label="Suchen"
+				:placeholder="$t('search.placeholder')"
+				:aria-label="$t('search.aria')"
 			>
 		</label>
 		<div
@@ -51,7 +51,7 @@ function openTask(projectId: number | undefined, id: number | undefined) {
 			class="results"
 		>
 			<template v-if="foundProjects.length">
-				<h2>Projekte</h2>
+				<h2>{{ $t('project.heading') }}</h2>
 				<RouterLink
 					v-for="p in foundProjects"
 					:key="p.id"
@@ -62,7 +62,7 @@ function openTask(projectId: number | undefined, id: number | undefined) {
 				</RouterLink>
 			</template>
 			<template v-if="foundLabels.length">
-				<h2>Etiketten</h2>
+				<h2>{{ $t('label.heading') }}</h2>
 				<RouterLink
 					v-for="l in foundLabels"
 					:key="l.id"
@@ -73,7 +73,7 @@ function openTask(projectId: number | undefined, id: number | undefined) {
 				</RouterLink>
 			</template>
 			<template v-if="foundTasks.length">
-				<h2>Aufgaben</h2>
+				<h2>{{ $t('search.tasks') }}</h2>
 				<button
 					v-for="t in foundTasks"
 					:key="t.id"
@@ -89,7 +89,7 @@ function openTask(projectId: number | undefined, id: number | undefined) {
 				v-if="empty"
 				class="muted"
 			>
-				Nichts gefunden.
+				{{ $t('search.none') }}
 			</p>
 		</div>
 	</div>
