@@ -2,6 +2,7 @@ import {mutationOptions, queryOptions, useMutation, useQuery} from '@tanstack/vu
 import {projectsCreate, projectsDelete, projectsList, projectsRestore, projectsUpdate} from '../generated'
 import type {Project} from '../generated'
 import {fetchAllPages} from '../pagination'
+import {isShareView} from '../session'
 
 export const projectKeys = {
 	all: ['projects'] as const,
@@ -13,6 +14,7 @@ export const projectsQuery = () => queryOptions({
 	queryKey: projectKeys.list(),
 	queryFn: () => fetchAllPages(async page => (await projectsList({query: {page}})).data),
 	staleTime: 60_000,
+	enabled: !isShareView(),
 })
 
 export const archivedProjectsQuery = () => queryOptions({

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {inject} from 'vue'
+import Icon from '@/ui/Icon.vue'
 import {useCurrentUser} from '@/api/queries/user'
 import type {ProjectNode} from '@/domain/projectTree'
 import {projectMoveKey} from './projectMoveKey'
@@ -25,6 +26,12 @@ const move = inject(projectMoveKey, undefined)
 				:style="{background: node.project.hex_color ? `#${node.project.hex_color}` : 'var(--text-muted)'}"
 			/>
 			<span class="title">{{ node.project.title }}</span>
+			<Icon
+				v-if="node.project.is_shared"
+				name="users"
+				class="shared"
+				:title="$t('share.sharedProject')"
+			/>
 		</RouterLink>
 		<!-- Always there when draggable, so a project without children can still receive one. -->
 		<ul
@@ -57,6 +64,7 @@ const move = inject(projectMoveKey, undefined)
 .item { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 6px; color: inherit; text-decoration: none; }
 .item:hover { background: var(--bg-hover); }
 .item.router-link-active { background: var(--bg-active); font-weight: 600; }
+.shared { width: 14px; height: 14px; margin-inline-start: auto; flex: none; color: var(--text-muted); }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nested { list-style: none; margin: 0; padding-left: 1rem; }

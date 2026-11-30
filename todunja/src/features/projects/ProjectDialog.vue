@@ -7,6 +7,7 @@ import {useCreateProject, useDeleteProject, useProjects, useRestoreProject, useU
 import {useCurrentUser} from '@/api/queries/user'
 import {buildProjectTree, descendantIds, flattenTree} from '@/domain/projectTree'
 import ColorSwatches from '@/ui/ColorSwatches.vue'
+import ProjectShares from './ProjectShares.vue'
 import Icon from '@/ui/Icon.vue'
 import Sheet from '@/ui/Sheet.vue'
 import {showToast} from '@/ui/toast'
@@ -45,6 +46,9 @@ const parentOptions = computed(() => {
 	const blocked = props.project?.id ? descendantIds(projects.value ?? [], props.project.id) : new Set<number>()
 	return flattenTree(buildProjectTree(projects.value ?? [])).filter(f => !blocked.has(f.project.id!))
 })
+
+// Only project admins may manage shares (2 = admin); the API enforces it as well.
+const canShare = computed(() => !!props.project?.id && props.project.max_permission === 2)
 
 const indent = (depth: number) => '\u2003'.repeat(depth)
 const valid = computed(() => title.value.trim().length > 0)
@@ -150,6 +154,10 @@ function remove() {
 					>
 					<span>{{ $t('project.favorite') }}</span>
 				</label>
+				<ProjectShares
+					v-if="canShare"
+					:projectId="project!.id!"
+				/>
 				<div
 					v-if="project && !isInbox"
 					class="danger-zone"

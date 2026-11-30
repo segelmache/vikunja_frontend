@@ -1,10 +1,13 @@
 import {createRouter, createWebHistory} from 'vue-router'
-import {isLoggedIn} from '@/api/session'
+import {SHARED_PATH, isLoggedIn} from '@/api/session'
 
 export const router = createRouter({
 	history: createWebHistory(),
 	routes: [
 		{path: '/login', name: 'login', component: () => import('@/features/auth/LoginView.vue'), meta: {public: true}},
+		// Same address scheme as Vikunja's own frontend, so one link works on either.
+		{path: '/share/:hash/auth', name: 'share-auth', component: () => import('@/features/share/ShareAuthView.vue'), meta: {public: true}},
+		{path: SHARED_PATH, name: 'shared', component: () => import('@/features/share/SharedProjectView.vue'), meta: {public: true}},
 		{
 			path: '/',
 			component: () => import('@/features/shell/AppShell.vue'),
