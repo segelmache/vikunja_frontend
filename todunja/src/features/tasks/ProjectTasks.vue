@@ -48,7 +48,11 @@ const loading = computed(() => isPending.value || sectionsPending.value)
 			:viewKey="viewKey"
 			:count="tasks ? openCount : undefined"
 			:hasSections="hasSections"
-		/>
+		>
+			<template #actions>
+				<slot name="actions" />
+			</template>
+		</ViewHeader>
 		<p
 			v-if="loading"
 			class="muted"

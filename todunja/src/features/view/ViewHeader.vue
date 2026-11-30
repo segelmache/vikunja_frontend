@@ -21,6 +21,7 @@ const {customized} = useViewOptions(() => props.viewKey)
 				{{ count }} {{ count === 1 ? 'Aufgabe' : 'Aufgaben' }}
 			</p>
 		</div>
+		<slot name="actions" />
 		<button
 			class="options"
 			:class="{customized}"
@@ -40,8 +41,9 @@ const {customized} = useViewOptions(() => props.viewKey)
 </template>
 
 <style scoped>
-.view { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+.view { display: flex; align-items: flex-start; gap: 0.2rem; margin-bottom: 1.2rem; }
 h1 { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.9rem; }
+.titles { flex: 1; margin-right: 0.8rem; }
 .count { margin: 0; color: var(--text-muted); font-size: 0.85rem; }
 .options { position: relative; background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0.4rem; border-radius: 8px; margin-top: 0.3rem; }
 .options:hover { background: var(--bg-hover); color: var(--text); }

@@ -89,3 +89,10 @@ and boards are not reorderable by hand yet.
 Subtasks use Vikunja's `subtask`/`parenttask` relations. Lists indent a subtask under its parent
 when both are in the same list, and show done/total on the parent. The detail panel lists subtasks,
 adds new ones, and can unlink them (the task itself stays).
+
+## Projects
+
+"+" next to "Projekte" creates a project (name, colour, parent, favourite); the project header has a
+favourite toggle and an edit dialog with archive and delete (trash, with undo). Archived projects
+are restored from the "Archiv" list in Durchsuchen. Projects are updated with PUT (the full project
+is sent), because `PATCH /projects/{id}` only takes JSON Patch. The Inbox cannot be archived or deleted.
