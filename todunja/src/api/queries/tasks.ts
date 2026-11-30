@@ -32,6 +32,7 @@ export const taskKeys = {
 	project: (projectId: number, withDone = false) => [...taskKeys.lists(), 'project', projectId, withDone ? 'with-done' : 'open'] as const,
 	today: (withDone = false) => [...taskKeys.lists(), 'today', withDone ? 'with-done' : 'open'] as const,
 	upcoming: () => [...taskKeys.lists(), 'upcoming'] as const,
+	undated: () => [...taskKeys.lists(), 'undated'] as const,
 	label: (labelId: number, withDone = false) => [...taskKeys.lists(), 'label', labelId, withDone ? 'with-done' : 'open'] as const,
 	detail: (id: number) => [...taskKeys.all, 'detail', id] as const,
 }
@@ -87,6 +88,21 @@ export const upcomingTasksQuery = () => queryOptions({
 	},
 })
 
+// Open tasks without any date (Vikunja stores them with no due date at all).
+export const undatedTasksQuery = () => queryOptions({
+	queryKey: taskKeys.undated(),
+	queryFn: () => fetchAllPages(async page => (await tasksList({
+		query: {
+			page,
+			filter: 'done = false && due_date < 2000-01-01T00:00:00Z',
+			filter_include_nulls: true,
+			expand: ['comment_count'],
+			sort_by: ['id'],
+			order_by: ['asc'],
+		},
+	})).data),
+})
+
 export const labelTasksQuery = (labelId: number, withDone = false) => queryOptions({
 	queryKey: taskKeys.label(labelId, withDone),
 	queryFn: () => fetchAllPages(async page => (await tasksList({
@@ -114,6 +130,7 @@ export const useProjectTasks = (projectId: () => number, withDone: () => boolean
 	useQuery(() => projectTasksQuery(projectId(), withDone()))
 export const useTodayTasks = (withDone: () => boolean = () => false) => useQuery(() => todayTasksQuery(withDone()))
 export const useUpcomingTasks = () => useQuery(upcomingTasksQuery())
+export const useUndatedTasks = () => useQuery(undatedTasksQuery())
 export const useLabelTasks = (labelId: () => number, withDone: () => boolean = () => false) =>
 	useQuery(() => labelTasksQuery(labelId(), withDone()))
 
