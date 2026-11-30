@@ -1,0 +1,27 @@
+import {createRouter, createWebHistory} from 'vue-router'
+import {isLoggedIn} from '@/api/session'
+
+export const router = createRouter({
+	history: createWebHistory(),
+	routes: [
+		{path: '/login', name: 'login', component: () => import('@/features/auth/LoginView.vue'), meta: {public: true}},
+		{
+			path: '/',
+			component: () => import('@/features/shell/AppShell.vue'),
+			children: [
+				{path: '', name: 'inbox', component: () => import('@/features/inbox/InboxView.vue')},
+				{path: 'projects/:id', name: 'project', component: () => import('@/features/inbox/ProjectView.vue')},
+			],
+		},
+		{path: '/:pathMatch(.*)*', redirect: '/'},
+	],
+})
+
+router.beforeEach(to => {
+	if (!to.meta.public && !isLoggedIn()) {
+		return {name: 'login', query: to.fullPath !== '/' ? {redirect: to.fullPath} : {}}
+	}
+	if (to.name === 'login' && isLoggedIn()) {
+		return {name: 'inbox'}
+	}
+})
