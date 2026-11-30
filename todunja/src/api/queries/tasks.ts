@@ -1,0 +1,229 @@
+import {
+	mutationOptions,
+	queryOptions,
+	useMutation,
+	useQuery,
+	type QueryClient,
+} from '@tanstack/vue-query'
+import {
+	labelsCreate,
+	patchTasksRead,
+	projectTasksList,
+	taskLabelsCreate,
+	taskLabelsDelete,
+	tasksCreate,
+	tasksDelete,
+	tasksList,
+	tasksRead,
+	tasksRestore,
+} from '../generated'
+import type {Label, Task, TaskWritable} from '../generated'
+import {fetchAllPages} from '../pagination'
+import {labelKeys} from './labels'
+import {NO_DATE, todayFilter} from '@/domain/dates'
+import type {QuickAddResult} from '@/domain/quickAdd/resolve'
+
+export const taskKeys = {
+	all: ['tasks'] as const,
+	lists: () => [...taskKeys.all, 'list'] as const,
+	project: (projectId: number) => [...taskKeys.lists(), 'project', projectId] as const,
+	today: () => [...taskKeys.lists(), 'today'] as const,
+	detail: (id: number) => [...taskKeys.all, 'detail', id] as const,
+}
+
+const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
+export const projectTasksQuery = (projectId: number) => queryOptions({
+	queryKey: taskKeys.project(projectId),
+	queryFn: () => fetchAllPages(async page => (await projectTasksList({
+		path: {project: projectId},
+		query: {page, filter: 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc']},
+	})).data),
+})
+
+export const todayTasksQuery = () => queryOptions({
+	queryKey: taskKeys.today(),
+	queryFn: () => fetchAllPages(async page => (await tasksList({
+		query: {
+			page,
+			filter: todayFilter(),
+			sort_by: ['due_date', 'id'],
+			order_by: ['asc', 'asc'],
+		},
+	})).data),
+})
+
+export const taskQuery = (id: number) => queryOptions({
+	queryKey: taskKeys.detail(id),
+	queryFn: async () => (await tasksRead({path: {task: id}})).data,
+})
+
+export const useTask = (id: () => number | null) => useQuery(() => ({
+	...taskQuery(id() ?? 0),
+	enabled: id() !== null,
+}))
+
+export const useProjectTasks = (projectId: () => number) => useQuery(() => projectTasksQuery(projectId()))
+export const useTodayTasks = () => useQuery(todayTasksQuery())
+
+// --- cache helpers -------------------------------------------------------------------------
+
+type Lists = [readonly unknown[], Task[] | undefined][]
+
+function patchInLists(client: QueryClient, id: number, patch: Partial<Task>): void {
+	client.setQueriesData<Task[]>({queryKey: taskKeys.lists()}, current =>
+		current?.map(t => t.id === id ? {...t, ...patch} : t))
+	client.setQueryData<Task>(taskKeys.detail(id), current => current ? {...current, ...patch} : current)
+}
+
+// How long a completed task stays visible (dimmed) so it can still be undone.
+const COMPLETED_VISIBLE_MS = 4000
+
+function removeFromLists(client: QueryClient, id: number): void {
+	client.setQueriesData<Task[]>({queryKey: taskKeys.lists()}, current =>
+		current?.filter(t => t.id !== id))
+}
+
+const snapshotLists = (client: QueryClient): Lists => client.getQueriesData<Task[]>({queryKey: taskKeys.lists()})
+
+function restoreLists(client: QueryClient, snapshot: Lists | undefined): void {
+	snapshot?.forEach(([key, data]) => client.setQueryData(key, data))
+}
+
+// --- mutations -----------------------------------------------------------------------------
+
+export interface UpdateTaskInput {
+	id: number
+	patch: Partial<TaskWritable>
+	// Completing a task keeps it visible (dimmed) so it can be undone; the lists catch up later.
+	keepInLists?: boolean
+}
+
+// Merge patch (RFC 7396): only the given fields change.
+export const updateTaskMutationOptions = () => mutationOptions({
+	mutationFn: async ({id, patch}: UpdateTaskInput) => (await patchTasksRead({
+		path: {task: id},
+		body: patch as never,
+		headers: {'Content-Type': 'application/merge-patch+json'},
+	})).data,
+	onMutate: async ({id, patch}, {client}) => {
+		await client.cancelQueries({queryKey: taskKeys.lists()})
+		const snapshot = snapshotLists(client)
+		patchInLists(client, id, patch as Partial<Task>)
+		return {snapshot}
+	},
+	onError: (_err, _input, onMutateResult, {client}) => restoreLists(client, onMutateResult?.snapshot),
+	onSuccess: (task, {id, keepInLists}, _result, {client}) => {
+		patchInLists(client, id, task)
+		if (keepInLists && task.done) {
+			setTimeout(() => client.setQueriesData<Task[]>({queryKey: taskKeys.lists()}, current =>
+				current?.filter(t => !(t.id === id && t.done))), COMPLETED_VISIBLE_MS)
+		}
+	},
+	onSettled: (_data, _err, {id, keepInLists}, _result, {client}) => Promise.all([
+		client.invalidateQueries({queryKey: taskKeys.lists(), refetchType: keepInLists ? 'none' : 'active'}),
+		client.invalidateQueries({queryKey: taskKeys.detail(id), refetchType: 'none'}),
+	]),
+})
+
+export const deleteTaskMutationOptions = () => mutationOptions({
+	mutationFn: async (id: number) => {
+		await tasksDelete({path: {task: id}})
+	},
+	onMutate: async (id, {client}) => {
+		await client.cancelQueries({queryKey: taskKeys.lists()})
+		const snapshot = snapshotLists(client)
+		removeFromLists(client, id)
+		return {snapshot}
+	},
+	onError: (_err, _id, onMutateResult, {client}) => restoreLists(client, onMutateResult?.snapshot),
+	onSettled: (_data, _err, _id, _result, {client}) => client.invalidateQueries({queryKey: taskKeys.lists()}),
+})
+
+export const restoreTaskMutationOptions = () => mutationOptions({
+	mutationFn: async (id: number) => (await tasksRestore({path: {task: id}})).data,
+	onSettled: (_data, _err, _id, _result, {client}) => client.invalidateQueries({queryKey: taskKeys.lists()}),
+})
+
+export interface CreateTaskInput {
+	result: QuickAddResult
+	labels: Label[]
+}
+
+async function ensureLabel(title: string, known: Label[]): Promise<Label> {
+	const existing = known.find(l => l.title?.toLowerCase() === title.toLowerCase())
+	if (existing) {
+		return existing
+	}
+	const created = (await labelsCreate({body: {title}})).data
+	known.push(created)
+	return created
+}
+
+// Creates the task, then resolves labels (creating unknown ones) and attaches them.
+export const createTaskMutationOptions = () => mutationOptions({
+	mutationFn: async ({result, labels}: CreateTaskInput) => {
+		const body: TaskWritable = {
+			title: result.title,
+			project_id: result.projectId,
+			...(result.dueDate ? {due_date: result.dueDate.toISOString()} : {}),
+			...(result.priority ? {priority: result.priority} : {}),
+			...(result.repeat ?? {}),
+		}
+		const task = (await tasksCreate({path: {project: result.projectId}, body})).data
+		const attached: Label[] = []
+		for (const title of result.labels) {
+			const label = await ensureLabel(title, labels)
+			await taskLabelsCreate({path: {task: task.id!}, body: {label_id: label.id}})
+			attached.push(label)
+		}
+		return {...task, labels: attached.length ? attached : task.labels}
+	},
+	onSettled: (_data, _err, _input, _result, {client}) => Promise.all([
+		client.invalidateQueries({queryKey: taskKeys.lists()}),
+		client.invalidateQueries({queryKey: labelKeys.all, refetchType: 'none'}),
+	]),
+})
+
+export const clearedDueDate = NO_DATE
+
+export const addLabelMutationOptions = () => mutationOptions({
+	mutationFn: async ({taskId, title, labels}: {taskId: number, title: string, labels: Label[]}) => {
+		const label = await ensureLabel(title, labels)
+		await taskLabelsCreate({path: {task: taskId}, body: {label_id: label.id}})
+		return label
+	},
+	onSuccess: (label, {taskId}, _result, {client}) => {
+		const add = (task: Task) => task.labels?.some(l => l.id === label.id) ? task : {...task, labels: [...(task.labels ?? []), label]}
+		client.setQueriesData<Task[]>({queryKey: taskKeys.lists()}, current => current?.map(t => t.id === taskId ? add(t) : t))
+		client.setQueryData<Task>(taskKeys.detail(taskId), current => current ? add(current) : current)
+	},
+	onSettled: (_data, _err, {taskId}, _result, {client}) => Promise.all([
+		client.invalidateQueries({queryKey: taskKeys.lists(), refetchType: 'none'}),
+		client.invalidateQueries({queryKey: taskKeys.detail(taskId), refetchType: 'none'}),
+		client.invalidateQueries({queryKey: labelKeys.all, refetchType: 'none'}),
+	]),
+})
+
+export const removeLabelMutationOptions = () => mutationOptions({
+	mutationFn: async ({taskId, labelId}: {taskId: number, labelId: number}) => {
+		await taskLabelsDelete({path: {task: taskId, label: labelId}})
+	},
+	onSuccess: (_data, {taskId, labelId}, _result, {client}) => {
+		const drop = (task: Task) => ({...task, labels: (task.labels ?? []).filter(l => l.id !== labelId)})
+		client.setQueriesData<Task[]>({queryKey: taskKeys.lists()}, current => current?.map(t => t.id === taskId ? drop(t) : t))
+		client.setQueryData<Task>(taskKeys.detail(taskId), current => current ? drop(current) : current)
+	},
+	onSettled: (_data, _err, {taskId}, _result, {client}) => Promise.all([
+		client.invalidateQueries({queryKey: taskKeys.lists(), refetchType: 'none'}),
+		client.invalidateQueries({queryKey: taskKeys.detail(taskId), refetchType: 'none'}),
+	]),
+})
+
+export const useAddLabel = () => useMutation(addLabelMutationOptions())
+export const useRemoveLabel = () => useMutation(removeLabelMutationOptions())
+
+export const useUpdateTask = () => useMutation(updateTaskMutationOptions())
+export const useDeleteTask = () => useMutation(deleteTaskMutationOptions())
+export const useRestoreTask = () => useMutation(restoreTaskMutationOptions())
+export const useCreateTask = () => useMutation(createTaskMutationOptions())
