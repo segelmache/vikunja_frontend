@@ -53,6 +53,8 @@ export const en: Messages = {
 		empty: 'Nothing due.',
 	},
 	upcoming: {
+		undated: 'No date',
+		empty: 'Nothing planned. Use + to add a task.',
 		prevWeek: 'Previous week',
 		nextWeek: 'Next week',
 		week: 'Week',

@@ -51,6 +51,8 @@ export const de = {
 		empty: 'Nichts fällig.',
 	},
 	upcoming: {
+		undated: 'Ohne Datum',
+		empty: 'Nichts geplant. Mit + legst du eine Aufgabe an.',
 		prevWeek: 'Vorherige Woche',
 		nextWeek: 'Nächste Woche',
 		week: 'Woche',
