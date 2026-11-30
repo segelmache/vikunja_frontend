@@ -95,7 +95,9 @@ adds new ones, and can unlink them (the task itself stays).
 "+" next to "Projekte" creates a project (name, colour, parent, favourite); the project header has a
 favourite toggle and an edit dialog with archive and delete (trash, with undo). Archived projects
 are restored from the "Archiv" list in Durchsuchen. Projects are updated with PUT (the full project
-is sent), because `PATCH /projects/{id}` only takes JSON Patch. The Inbox cannot be archived or deleted.
+is sent), because `PATCH /projects/{id}` only takes JSON Patch. Projects are dragged in the project list
+(Sortable, short press on touch): between two rows to reorder, onto the strip below a row to make a
+project its child. A project cannot be dropped into itself or its own children. The Inbox cannot be archived or deleted.
 
 ## Labels and search
 

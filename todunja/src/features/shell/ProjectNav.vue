@@ -1,14 +1,30 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
-import {useProjects} from '@/api/queries/projects'
+import {computed, provide, ref} from 'vue'
+import {useProjects, useUpdateProject} from '@/api/queries/projects'
+import {planProjectMove} from '@/domain/projectMove'
 import {buildProjectTree, favoriteProjects} from '@/domain/projectTree'
 import ProjectDialog from '@/features/projects/ProjectDialog.vue'
 import Icon from '@/ui/Icon.vue'
+import {vProjectDrop, type ProjectMove} from './projectDrop'
+import {projectMoveKey} from './projectMoveKey'
 import ProjectNavItem from './ProjectNavItem.vue'
 
 const {data: projects, isPending} = useProjects()
 
 const tree = computed(() => buildProjectTree((projects.value ?? []).filter(p => !p.is_archived)))
+const update = useUpdateProject()
+
+// Dragging a project reorders it and, dropped into another project's list, makes it a child.
+const move: ProjectMove = (projectId, parentId, orderedIds) => {
+	const list = projects.value ?? []
+	const project = list.find(p => p.id === projectId)
+	const plan = project && planProjectMove(list, projectId, parentId, orderedIds)
+	if (project && plan) {
+		update.mutate({project, changes: {parent_project_id: plan.parent, position: plan.position}})
+	}
+}
+provide(projectMoveKey, move)
+
 const creating = ref(false)
 const favorites = computed(() => favoriteProjects(projects.value ?? []))
 </script>
@@ -47,12 +63,15 @@ const favorites = computed(() => favoriteProjects(projects.value ?? []))
 		</p>
 		<ul
 			v-else
+			v-project-drop="move"
 			class="list"
+			data-parent-id="0"
 		>
 			<ProjectNavItem
 				v-for="node in tree"
 				:key="node.project.id"
 				:node="node"
+				draggable
 			/>
 		</ul>
 		<ProjectDialog
