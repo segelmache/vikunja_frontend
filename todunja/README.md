@@ -123,3 +123,14 @@ sorting use the active locale; pure formatters take an optional `locale` argumen
 vue-i18n syntax: write a literal `@` as `{'@'}`. Quick add understands English and German phrases
 whichever language the UI is in; only its hint texts are translated. Task titles, project, label
 and section names are user data and never translated. Weeks start on Monday in both languages.
+
+## Offline and install
+
+Todunja is an installable PWA (`manifest.webmanifest`, own icons). `public/sw.js` keeps the app shell
+available offline: pages network first with the cached shell as fallback, built files cache first,
+and `/api` is never cached by the worker. It is registered in production builds only. The query
+cache (tasks, projects, labels, comments, user) is persisted in `localStorage` for up to seven days,
+so the last known data shows immediately and offline; it is removed on sign out and on a failed
+token refresh. Changes made offline wait (TanStack Query pauses mutations) and are sent when the
+connection returns, **as long as the tab stays open**; closing it drops them. A banner shows the
+offline state. Try it with `pnpm build && pnpm preview` (port 4174, same proxy as dev).

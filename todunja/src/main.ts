@@ -1,9 +1,10 @@
 import {createApp} from 'vue'
-import {VueQueryPlugin, QueryClient, MutationCache} from '@tanstack/vue-query'
+import {VueQueryPlugin, QueryClient, MutationCache, onlineManager} from '@tanstack/vue-query'
 import App from './App.vue'
 import {i18n} from './i18n'
 import {router} from './router'
 import {configureApiClient} from './api/http'
+import {clearPersistedQueries, persistQueries} from './api/persist'
 import {setDefaultDueTime} from './domain/time'
 import {showToast} from './ui/toast'
 import './ui/tokens.css'
@@ -18,8 +19,14 @@ const queryClient = new QueryClient({
 	}),
 })
 
+// Starting the app while already offline fires no event, so tell TanStack Query explicitly.
+onlineManager.setOnline(navigator.onLine)
+
+persistQueries(queryClient)
+
 configureApiClient(() => {
 	queryClient.clear()
+	clearPersistedQueries()
 	void router.push({name: 'login'})
 })
 
@@ -27,3 +34,12 @@ configureApiClient(() => {
 document.documentElement.lang = i18n.global.locale.value
 
 createApp(App).use(VueQueryPlugin, {queryClient}).use(router).use(i18n).mount('#app')
+
+// The service worker keeps the app shell available offline (production builds only).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+	window.addEventListener('load', () => {
+		navigator.serviceWorker.register('/sw.js').catch(() => {
+			// Without it the app works as before, just not offline.
+		})
+	})
+}

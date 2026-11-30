@@ -17,6 +17,8 @@
     "generate:api": "openapi-ts"
   },
   "dependencies": {
+    "@tanstack/query-persist-client-core": "^5.108.4",
+    "@tanstack/query-sync-storage-persister": "^5.108.4",
     "@tanstack/vue-query": "5.102.8",
     "dompurify": "3.4.17",
     "sortablejs": "1.15.7",

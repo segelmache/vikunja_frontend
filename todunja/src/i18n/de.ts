@@ -21,6 +21,9 @@ export const de = {
 		colorHex: 'Farbe #{hex}',
 		remove: '{title} entfernen',
 	},
+	offline: {
+		banner: 'Offline – Änderungen werden gesendet, sobald du wieder online bist',
+	},
 	nav: {
 		inbox: 'Eingang',
 		today: 'Heute',

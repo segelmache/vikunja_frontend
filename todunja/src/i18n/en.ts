@@ -23,6 +23,9 @@ export const en: Messages = {
 		colorHex: 'Color #{hex}',
 		remove: 'Remove {title}',
 	},
+	offline: {
+		banner: 'Offline – changes are sent when you are back online',
+	},
 	nav: {
 		inbox: 'Inbox',
 		today: 'Today',
