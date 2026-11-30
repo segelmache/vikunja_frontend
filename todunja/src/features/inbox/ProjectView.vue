@@ -9,10 +9,12 @@ const project = computed(() => projects.value?.find(p => String(p.id) === route.
 </script>
 
 <template>
-	<section>
-		<h1>{{ project?.title ?? '…' }}</h1>
-		<p class="muted">Aufgaben folgen in Phase 1.</p>
-	</section>
+  <section>
+    <h1>{{ project?.title ?? '…' }}</h1>
+    <p class="muted">
+      Aufgaben folgen in Phase 1.
+    </p>
+  </section>
 </template>
 
 <style scoped>

@@ -24,31 +24,60 @@ async function signOut() {
 </script>
 
 <template>
-	<aside class="sidebar">
-		<header class="user">
-			<strong>{{ user?.name || user?.username }}</strong>
-			<button class="link" @click="signOut">Abmelden</button>
-		</header>
+  <aside class="sidebar">
+    <header class="user">
+      <strong>{{ user?.name || user?.username }}</strong>
+      <button
+        class="link"
+        @click="signOut"
+      >
+        Abmelden
+      </button>
+    </header>
 
-		<nav aria-label="Navigation">
-			<ul class="list">
-				<li><RouterLink :to="{name: 'inbox'}" class="item" exact-active-class="router-link-active">Eingang</RouterLink></li>
-			</ul>
+    <nav aria-label="Navigation">
+      <ul class="list">
+        <li>
+          <RouterLink
+            :to="{name: 'inbox'}"
+            class="item"
+            exactActiveClass="router-link-active"
+          >
+            Eingang
+          </RouterLink>
+        </li>
+      </ul>
 
-			<template v-if="favorites.length">
-				<h2>Favoriten</h2>
-				<ul class="list">
-					<ProjectNavItem v-for="p in favorites" :key="p.id" :node="{project: p, children: []}" />
-				</ul>
-			</template>
+      <template v-if="favorites.length">
+        <h2>Favoriten</h2>
+        <ul class="list">
+          <ProjectNavItem
+            v-for="p in favorites"
+            :key="p.id"
+            :node="{project: p, children: []}"
+          />
+        </ul>
+      </template>
 
-			<h2>Projekte</h2>
-			<p v-if="isPending" class="muted">Lädt …</p>
-			<ul v-else class="list">
-				<ProjectNavItem v-for="node in tree" :key="node.project.id" :node="node" />
-			</ul>
-		</nav>
-	</aside>
+      <h2>Projekte</h2>
+      <p
+        v-if="isPending"
+        class="muted"
+      >
+        Lädt …
+      </p>
+      <ul
+        v-else
+        class="list"
+      >
+        <ProjectNavItem
+          v-for="node in tree"
+          :key="node.project.id"
+          :node="node"
+        />
+      </ul>
+    </nav>
+  </aside>
 </template>
 
 <style scoped>

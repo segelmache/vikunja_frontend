@@ -10,14 +10,11 @@ export const projectKeys = {
 // Sidebar needs the whole tree, so sweep all pages (server caps per_page itself).
 async function fetchAllProjects(): Promise<Project[]> {
 	const items: Project[] = []
-	let page = 1
-	let totalPages = 1
-	do {
+	for (let page = 1, totalPages = 1; page <= totalPages; page++) {
 		const {data} = await projectsList({query: {page}})
 		items.push(...(data.items ?? []))
 		totalPages = data.total_pages ?? 1
-		page++
-	} while (page <= totalPages)
+	}
 	return items
 }
 

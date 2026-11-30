@@ -11,6 +11,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint 'src/**/*.{ts,vue}'",
+    "lint:fix": "pnpm lint --fix",
     "test": "vitest run",
     "generate:api": "openapi-ts"
   },
@@ -20,9 +22,13 @@
     "vue-router": "5.3.1"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@hey-api/openapi-ts": "0.99.0",
     "@vitejs/plugin-vue": "6.0.9",
+    "@vue/eslint-config-typescript": "14.9.0",
     "@vue/test-utils": "2.5.0",
+    "eslint": "10.10.0",
+    "eslint-plugin-vue": "10.11.0",
     "happy-dom": "21.0.4",
     "typescript": "6.0.3",
     "vite": "8.3.3",

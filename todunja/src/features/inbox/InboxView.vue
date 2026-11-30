@@ -1,8 +1,10 @@
 <template>
-	<section>
-		<h1>Eingang</h1>
-		<p class="muted">Aufgaben folgen in Phase 1.</p>
-	</section>
+  <section>
+    <h1>Eingang</h1>
+    <p class="muted">
+      Aufgaben folgen in Phase 1.
+    </p>
+  </section>
 </template>
 
 <style scoped>

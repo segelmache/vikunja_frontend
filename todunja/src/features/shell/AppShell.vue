@@ -3,12 +3,12 @@ import AppSidebar from './AppSidebar.vue'
 </script>
 
 <template>
-	<div class="shell">
-		<AppSidebar />
-		<main class="content">
-			<RouterView />
-		</main>
-	</div>
+  <div class="shell">
+    <AppSidebar />
+    <main class="content">
+      <RouterView />
+    </main>
+  </div>
 </template>
 
 <style scoped>
