@@ -1,13 +1,14 @@
-<template>
-  <section>
-    <h1>Eingang</h1>
-    <p class="muted">
-      Aufgaben folgen in Phase 1.
-    </p>
-  </section>
-</template>
+<script setup lang="ts">
+import {useCurrentUser} from '@/api/queries/user'
+import ProjectTasks from '@/features/tasks/ProjectTasks.vue'
 
-<style scoped>
-h1 { margin-top: 0; font-size: 1.6rem; }
-.muted { color: var(--text-muted); }
-</style>
+const {data: user} = useCurrentUser()
+</script>
+
+<template>
+	<ProjectTasks
+		v-if="user?.settings?.default_project_id"
+		:projectId="user.settings.default_project_id"
+		title="Eingang"
+	/>
+</template>

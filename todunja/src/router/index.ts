@@ -10,6 +10,7 @@ export const router = createRouter({
 			component: () => import('@/features/shell/AppShell.vue'),
 			children: [
 				{path: '', name: 'inbox', component: () => import('@/features/inbox/InboxView.vue')},
+				{path: 'today', name: 'today', component: () => import('@/features/today/TodayView.vue')},
 				{path: 'projects/:id', name: 'project', component: () => import('@/features/inbox/ProjectView.vue')},
 			],
 		},

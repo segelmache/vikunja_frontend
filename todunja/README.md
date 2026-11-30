@@ -3,7 +3,7 @@
 A lean, keyboard-first frontend for Vikunja. It is independent of `frontend/`
 and only talks to the public `/api/v2`. Nothing in the Vikunja backend changes.
 
-See `plans/todunja-frontend.md` (local, gitignored) for the roadmap. Status: Phase 0.
+See `plans/todunja-frontend.md` (local, gitignored) for the roadmap. Status: Phase 1 (task lists, quick add, Today, detail panel).
 
 ## Develop
 
@@ -29,3 +29,16 @@ For a separate origin set `VITE_API_URL` at build time and add the origin to
 - `src/domain`: the layer that maps Todunja concepts onto Vikunja primitives
 - `src/features`: views and components
 - `src/ui`: design tokens
+
+## Quick add
+
+Press `Q` anywhere. Syntax: `#project`, `@label`, `p1`..`p4`, and natural language dates and
+repeats ("tomorrow 9am", "every week"). `G` then `I` / `T` jumps to Inbox / Today.
+`src/domain/quickAdd/` is a copy of the parser in `frontend/src/modules/quickAddMagic/` (same licence).
+
+## Conventions
+
+- Tasks without a time are stored at 00:00 local time and shown as all-day.
+- Descriptions are edited as plain text only when the HTML is simple (paragraphs and line breaks);
+  anything richer is shown read-only until a rich editor lands.
+- Repeats Vikunja cannot store (for example "every 3 months") are not supported.

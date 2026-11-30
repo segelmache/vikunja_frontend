@@ -2,22 +2,18 @@
 import {computed} from 'vue'
 import {useRoute} from 'vue-router'
 import {useProjects} from '@/api/queries/projects'
+import ProjectTasks from '@/features/tasks/ProjectTasks.vue'
 
 const route = useRoute()
 const {data: projects} = useProjects()
-const project = computed(() => projects.value?.find(p => String(p.id) === route.params.id))
+const id = computed(() => Number(route.params.id))
+const project = computed(() => projects.value?.find(p => p.id === id.value))
 </script>
 
 <template>
-  <section>
-    <h1>{{ project?.title ?? '…' }}</h1>
-    <p class="muted">
-      Aufgaben folgen in Phase 1.
-    </p>
-  </section>
+	<ProjectTasks
+		:key="id"
+		:projectId="id"
+		:title="project?.title ?? '…'"
+	/>
 </template>
-
-<style scoped>
-h1 { margin-top: 0; font-size: 1.6rem; }
-.muted { color: var(--text-muted); }
-</style>
