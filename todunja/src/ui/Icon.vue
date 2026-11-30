@@ -3,7 +3,7 @@ import {computed} from 'vue'
 
 export type IconName =
 	| 'inbox' | 'today' | 'upcoming' | 'browse' | 'plus' | 'hash' | 'chevron' | 'comment'
-	| 'sun' | 'nextweek' | 'weekend' | 'clock' | 'repeat' | 'close' | 'check' | 'nodate' | 'sliders' | 'subtasks' | 'star' | 'edit' | 'search'
+	| 'sun' | 'nextweek' | 'weekend' | 'clock' | 'repeat' | 'close' | 'check' | 'nodate' | 'sliders' | 'subtasks' | 'star' | 'edit' | 'search' | 'users'
 
 const props = defineProps<{name: IconName, text?: string}>()
 
@@ -28,6 +28,7 @@ const PATHS: Record<IconName, string> = {
 	star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
 	edit: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
 	subtasks: 'M6 4v10a3 3 0 003 3h9 M6 9h8 M16 14l2 3-2 3',
+	users: 'M9 11a3 3 0 100-6 3 3 0 000 6z M3 19a6 6 0 0112 0 M16 6a3 3 0 010 5 M18 19a5 5 0 00-2-4',
 	sliders: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 4v6 M9 14v6',
 }
 
