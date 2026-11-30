@@ -20,7 +20,7 @@ import {
 import type {Label, Task, TaskWritable} from '../generated'
 import {fetchAllPages} from '../pagination'
 import {labelKeys} from './labels'
-import {NO_DATE, todayFilter} from '@/domain/dates'
+import {addDays, NO_DATE, startOfDay, todayFilter} from '@/domain/dates'
 import type {QuickAddResult} from '@/domain/quickAdd/resolve'
 
 export const taskKeys = {
@@ -28,6 +28,7 @@ export const taskKeys = {
 	lists: () => [...taskKeys.all, 'list'] as const,
 	project: (projectId: number) => [...taskKeys.lists(), 'project', projectId] as const,
 	today: () => [...taskKeys.lists(), 'today'] as const,
+	upcoming: () => [...taskKeys.lists(), 'upcoming'] as const,
 	detail: (id: number) => [...taskKeys.all, 'detail', id] as const,
 }
 
@@ -37,7 +38,7 @@ export const projectTasksQuery = (projectId: number) => queryOptions({
 	queryKey: taskKeys.project(projectId),
 	queryFn: () => fetchAllPages(async page => (await projectTasksList({
 		path: {project: projectId},
-		query: {page, filter: 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc']},
+		query: {page, filter: 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc'], expand: ['comment_count']},
 	})).data),
 })
 
@@ -47,10 +48,30 @@ export const todayTasksQuery = () => queryOptions({
 		query: {
 			page,
 			filter: todayFilter(),
+			expand: ['comment_count'],
 			sort_by: ['due_date', 'id'],
 			order_by: ['asc', 'asc'],
 		},
 	})).data),
+})
+
+// Everything open with a due date up to `horizonDays` ahead, overdue included.
+export const UPCOMING_HORIZON_DAYS = 60
+
+export const upcomingTasksQuery = () => queryOptions({
+	queryKey: taskKeys.upcoming(),
+	queryFn: () => {
+		const bound = addDays(startOfDay(new Date()), UPCOMING_HORIZON_DAYS).toISOString()
+		return fetchAllPages(async page => (await tasksList({
+			query: {
+				page,
+				filter: `done = false && due_date > 2000-01-01T00:00:00Z && due_date < ${bound}`,
+				expand: ['comment_count'],
+				sort_by: ['due_date', 'id'],
+				order_by: ['asc', 'asc'],
+			},
+		})).data)
+	},
 })
 
 export const taskQuery = (id: number) => queryOptions({
@@ -65,6 +86,7 @@ export const useTask = (id: () => number | null) => useQuery(() => ({
 
 export const useProjectTasks = (projectId: () => number) => useQuery(() => projectTasksQuery(projectId()))
 export const useTodayTasks = () => useQuery(todayTasksQuery())
+export const useUpcomingTasks = () => useQuery(upcomingTasksQuery())
 
 // --- cache helpers -------------------------------------------------------------------------
 

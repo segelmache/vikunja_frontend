@@ -3,7 +3,7 @@
 A lean, keyboard-first frontend for Vikunja. It is independent of `frontend/`
 and only talks to the public `/api/v2`. Nothing in the Vikunja backend changes.
 
-See `plans/todunja-frontend.md` (local, gitignored) for the roadmap. Status: Phase 1 (task lists, quick add, Today, detail panel).
+See `plans/todunja-frontend.md` (local, gitignored) for the roadmap. Status: Phase 2 in progress (mobile shell, day-grouped lists, Upcoming).
 
 ## Develop
 
@@ -33,7 +33,7 @@ For a separate origin set `VITE_API_URL` at build time and add the origin to
 ## Quick add
 
 Press `Q` anywhere. Syntax: `#project`, `@label`, `p1`..`p4`, and natural language dates and
-repeats ("tomorrow 9am", "every week"). `G` then `I` / `T` jumps to Inbox / Today.
+repeats ("tomorrow 9am", "every week"). `G` then `I` / `T` / `U` jumps to Inbox / Today / Upcoming.
 `src/domain/quickAdd/` is a copy of the parser in `frontend/src/modules/quickAddMagic/` (same licence).
 
 ## Conventions

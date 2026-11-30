@@ -2,7 +2,10 @@
 import type {Task} from '@/api/generated'
 import TaskItem from './TaskItem.vue'
 
-defineProps<{tasks: Task[]}>()
+withDefaults(defineProps<{tasks: Task[], showProject?: boolean, showDue?: boolean}>(), {
+	showProject: true,
+	showDue: true,
+})
 </script>
 
 <template>
@@ -14,6 +17,8 @@ defineProps<{tasks: Task[]}>()
 			v-for="task in tasks"
 			:key="task.id"
 			:task="task"
+			:showProject="showProject"
+			:showDue="showDue"
 		/>
 	</ul>
 </template>

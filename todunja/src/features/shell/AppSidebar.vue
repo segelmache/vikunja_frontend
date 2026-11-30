@@ -1,30 +1,15 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {useRouter} from 'vue-router'
-import {useQueryClient} from '@tanstack/vue-query'
-import {useProjects} from '@/api/queries/projects'
 import {useTodayTasks} from '@/api/queries/tasks'
-import {quickAddOpen} from '@/features/quickadd/state'
 import {useCurrentUser} from '@/api/queries/user'
-import {logout} from '@/api/auth'
-import {buildProjectTree, favoriteProjects} from '@/domain/projectTree'
-import ProjectNavItem from './ProjectNavItem.vue'
+import {quickAddOpen} from '@/features/quickadd/state'
+import {useSignOut} from './useSignOut'
+import ProjectNav from './ProjectNav.vue'
 
-const router = useRouter()
-const queryClient = useQueryClient()
-const {data: projects, isPending} = useProjects()
 const {data: user} = useCurrentUser()
 const {data: todayTasks} = useTodayTasks()
+const {signOut} = useSignOut()
 const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).length)
-
-const tree = computed(() => buildProjectTree((projects.value ?? []).filter(p => !p.is_archived)))
-const favorites = computed(() => favoriteProjects(projects.value ?? []))
-
-async function signOut() {
-	await logout()
-	queryClient.clear()
-	await router.push({name: 'login'})
-}
 </script>
 
 <template>
@@ -68,36 +53,17 @@ async function signOut() {
 						>{{ todayCount }}</span>
 					</RouterLink>
 				</li>
+				<li>
+					<RouterLink
+						:to="{name: 'upcoming'}"
+						class="item"
+						exactActiveClass="router-link-active"
+					>
+						Demnächst
+					</RouterLink>
+				</li>
 			</ul>
-
-			<template v-if="favorites.length">
-				<h2>Favoriten</h2>
-				<ul class="list">
-					<ProjectNavItem
-						v-for="p in favorites"
-						:key="p.id"
-						:node="{project: p, children: []}"
-					/>
-				</ul>
-			</template>
-
-			<h2>Projekte</h2>
-			<p
-				v-if="isPending"
-				class="muted"
-			>
-				Lädt …
-			</p>
-			<ul
-				v-else
-				class="list"
-			>
-				<ProjectNavItem
-					v-for="node in tree"
-					:key="node.project.id"
-					:node="node"
-				/>
-			</ul>
+			<ProjectNav />
 		</nav>
 	</aside>
 </template>
@@ -107,16 +73,14 @@ async function signOut() {
 .user { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0.6rem 1rem; }
 .link { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.8rem; }
 .link:hover { color: var(--text); }
-h2 { margin: 1.4rem 0.6rem 0.4rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.newtask { display: flex; justify-content: space-between; width: 100%; margin-bottom: 0.8rem; padding: 0.45rem 0.6rem; border: 0; border-radius: 6px; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
+.newtask:hover { background: var(--bg-hover); }
+kbd { font: inherit; font-size: 0.72rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; }
 .list { list-style: none; margin: 0; padding: 0; }
 .item { display: block; padding: 0.35rem 0.6rem; border-radius: 6px; color: inherit; text-decoration: none; }
 .item:hover { background: var(--bg-hover); }
 .item.router-link-active { background: var(--bg-active); font-weight: 600; }
-.newtask { display: flex; justify-content: space-between; width: 100%; margin-bottom: 0.8rem; padding: 0.45rem 0.6rem; border: 0; border-radius: 6px; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
-.newtask:hover { background: var(--bg-hover); }
-kbd { font: inherit; font-size: 0.72rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; }
 .today { display: flex; justify-content: space-between; }
 .count { font-size: 0.78rem; color: var(--text-muted); }
-.muted { color: var(--text-muted); padding: 0 0.6rem; }
 @media (max-width: 800px) { .sidebar { display: none; } }
 </style>

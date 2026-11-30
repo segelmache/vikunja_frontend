@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {htmlToPlain, isSimpleHtml, plainToHtml} from './richtext'
+import {htmlToPlain, isSimpleHtml, plainToHtml, snippet} from './richtext'
 
 describe('richtext', () => {
 	it('round-trips paragraphs and line breaks', () => {
@@ -21,5 +21,13 @@ describe('richtext', () => {
 
 	it('returns empty html for empty text', () => {
 		expect(plainToHtml('  \n ')).toBe('')
+	})
+})
+
+describe('snippet', () => {
+	it('flattens markup and truncates', () => {
+		expect(snippet('<p>Von: <strong>Anna</strong></p><p>Hallo &amp; Tschüss</p>')).toBe('Von: Anna Hallo & Tschüss')
+		expect(snippet('<p>' + 'x'.repeat(200) + '</p>', 20)).toHaveLength(20)
+		expect(snippet(undefined)).toBe('')
 	})
 })

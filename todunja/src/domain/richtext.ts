@@ -31,3 +31,9 @@ export function plainToHtml(text: string): string {
 		.map(paragraph => `<p>${escape(paragraph).replace(/\n/g, '<br>')}</p>`)
 		.join('')
 }
+
+// One-line preview of an HTML description for list rows.
+export function snippet(html: string | undefined, max = 140): string {
+	const text = unescape((html ?? '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim()
+	return text.length > max ? `${text.slice(0, max - 1)}…` : text
+}

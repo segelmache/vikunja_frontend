@@ -5,6 +5,7 @@ import QuickAddDialog from '@/features/quickadd/QuickAddDialog.vue'
 import {quickAddOpen} from '@/features/quickadd/state'
 import TaskDetail from '@/features/tasks/TaskDetail.vue'
 import AppSidebar from './AppSidebar.vue'
+import BottomNav from './BottomNav.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,7 +33,9 @@ function onKey(e: KeyboardEvent) {
 	if (pendingGo) {
 		pendingGo = false
 		clearTimeout(goTimer)
-		if (key === 'i') {
+		if (key === 'u') {
+			void router.push({name: 'upcoming'})
+		} else if (key === 'i') {
 			void router.push({name: 'inbox'})
 		} else if (key === 't') {
 			void router.push({name: 'today'})
@@ -69,6 +72,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 			:taskId="taskId"
 			@close="closeDetail"
 		/>
+		<BottomNav />
 		<QuickAddDialog />
 	</div>
 </template>
@@ -80,5 +84,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .content > :deep(*) { max-width: 720px; margin-inline: auto; }
 @media (max-width: 800px) {
 	.shell, .shell.withDetail { grid-template-columns: 1fr; }
+	.content { padding: 1.2rem 1rem 9rem; }
 }
 </style>

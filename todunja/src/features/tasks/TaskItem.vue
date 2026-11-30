@@ -2,18 +2,36 @@
 import {computed} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import type {Task} from '@/api/generated'
-import {formatDue} from '@/domain/dates'
+import {useProjects} from '@/api/queries/projects'
+import {formatDue, hasTime, parseDue} from '@/domain/dates'
 import {PRIORITY_COLORS, toUiPriority} from '@/domain/priority'
+import {snippet} from '@/domain/richtext'
+import Icon from '@/ui/Icon.vue'
 import {useTaskActions} from './useTaskActions'
 
-const props = defineProps<{task: Task}>()
+const props = withDefaults(defineProps<{task: Task, showProject?: boolean, showDue?: boolean}>(), {
+	showProject: true,
+	showDue: true,
+})
 
 const route = useRoute()
 const router = useRouter()
 const {setDone} = useTaskActions()
+const {data: projects} = useProjects()
 
-const due = computed(() => formatDue(props.task.due_date))
+// Inside a day section the date is redundant; keep only a time of day.
+const due = computed(() => {
+	if (props.showDue) {
+		return formatDue(props.task.due_date)
+	}
+	const date = parseDue(props.task.due_date)
+	return date && hasTime(date)
+		? {text: date.toLocaleTimeString('de', {hour: '2-digit', minute: '2-digit'}), bucket: 'later' as const}
+		: null
+})
 const color = computed(() => PRIORITY_COLORS[toUiPriority(props.task.priority)])
+const preview = computed(() => snippet(props.task.description))
+const projectTitle = computed(() => projects.value?.find(p => p.id === props.task.project_id)?.title)
 
 function open() {
 	void router.push({query: {...route.query, task: String(props.task.id)}})
@@ -42,6 +60,10 @@ function open() {
 		>
 			<span class="title">{{ task.title }}</span>
 			<span
+				v-if="preview"
+				class="preview"
+			>{{ preview }}</span>
+			<span
 				v-if="due || task.labels?.length"
 				class="meta"
 			>
@@ -56,6 +78,19 @@ function open() {
 					class="label"
 				>{{ label.title }}</span>
 			</span>
+			<span
+				v-if="task.comment_count || (showProject && projectTitle)"
+				class="foot"
+			>
+				<span
+					v-if="task.comment_count"
+					class="comments"
+				><Icon name="comment" /> {{ task.comment_count }}</span>
+				<span
+					v-if="showProject && projectTitle"
+					class="project"
+				>{{ projectTitle }} <Icon name="hash" /></span>
+			</span>
 		</div>
 	</li>
 </template>
@@ -64,16 +99,20 @@ function open() {
 .task { display: flex; gap: 0.7rem; padding: 0.55rem 0.4rem; border-bottom: 1px solid var(--border); align-items: flex-start; }
 .task.selected { background: var(--bg-hover); }
 .check {
-	flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; cursor: pointer;
+	flex: none; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; cursor: pointer;
 	border: 2px solid var(--prio); background: color-mix(in srgb, var(--prio) 10%, transparent); padding: 0; position: relative;
 }
 .check:hover { background: color-mix(in srgb, var(--prio) 30%, transparent); }
 .task.done .check { background: var(--prio); }
-.task.done .check::after { content: '✓'; position: absolute; inset: 0; color: #fff; font-size: 12px; line-height: 16px; text-align: center; }
+.task.done .check::after { content: '✓'; position: absolute; inset: 0; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
 .body { flex: 1; min-width: 0; cursor: pointer; display: grid; gap: 0.15rem; }
 .title { overflow-wrap: anywhere; }
 .task.done .title { text-decoration: line-through; color: var(--text-muted); }
-.meta { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.78rem; color: var(--text-muted); }
+.preview { color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta, .foot { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.78rem; color: var(--text-muted); align-items: center; }
+.foot { justify-content: space-between; }
+.foot :deep(.icon) { width: 0.9rem; height: 0.9rem; vertical-align: -0.15em; }
+.project { margin-left: auto; }
 .due.overdue { color: #d1453b; }
 .due.today { color: #058527; }
 .due.tomorrow { color: #eb8909; }
