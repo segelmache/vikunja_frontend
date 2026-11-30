@@ -140,11 +140,13 @@ export interface CreateTokenInput {
 	title: string
 	expiresAt: string
 	permissions: Record<string, string[]>
+	// A bot's id makes the token belong to that bot; omitted it is the user's own.
+	ownerId?: number
 }
 
 export const createTokenMutationOptions = () => mutationOptions({
 	mutationFn: async (input: CreateTokenInput) =>
-		(await tokensCreate({body: {title: input.title, expires_at: input.expiresAt, permissions: input.permissions}})).data,
+		(await tokensCreate({body: {title: input.title, expires_at: input.expiresAt, permissions: input.permissions, owner_id: input.ownerId}})).data,
 	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: settingsKeys.tokens}),
 })
 

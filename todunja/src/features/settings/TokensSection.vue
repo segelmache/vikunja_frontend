@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useBots} from '@/api/queries/account'
 import {useCreateToken, useDeleteToken, useTokenRoutes, useTokens} from '@/api/queries/settings'
 import {showToast} from '@/ui/toast'
 import {errorMessage} from './errorMessage'
@@ -8,6 +9,7 @@ import {errorMessage} from './errorMessage'
 const {t, locale} = useI18n()
 const {data: tokens} = useTokens()
 const {data: routes} = useTokenRoutes()
+const {data: bots} = useBots()
 const create = useCreateToken()
 const remove = useDeleteToken()
 
@@ -18,6 +20,8 @@ const expires = ref(inDays(90))
 // "group:permission" keys of everything ticked.
 const chosen = ref(new Set<string>())
 const created = ref('')
+// 0 = the user's own token.
+const owner = ref(0)
 
 const groups = computed(() => Object.entries(routes.value ?? {})
 	.map(([group, perms]) => [group, Object.keys(perms).sort()] as const)
@@ -51,7 +55,7 @@ function submit() {
 		showToast(t('settings.tokens.noPermissions'), {kind: 'error'})
 		return
 	}
-	create.mutate({title: title.value, expiresAt: new Date(`${expires.value}T23:59:59`).toISOString(), permissions}, {
+	create.mutate({title: title.value, expiresAt: new Date(`${expires.value}T23:59:59`).toISOString(), permissions, ownerId: owner.value || undefined}, {
 		onSuccess: token => {
 			created.value = token.token ?? ''
 			title.value = ''
@@ -125,6 +129,24 @@ async function copy() {
 					:placeholder="$t('settings.tokens.title')"
 					:aria-label="$t('settings.tokens.title')"
 				>
+				<label
+					v-if="bots?.length"
+					class="inline"
+				>
+					{{ $t('settings.tokens.owner') }}
+					<select v-model.number="owner">
+						<option :value="0">
+							{{ $t('settings.tokens.ownerMe') }}
+						</option>
+						<option
+							v-for="b in bots"
+							:key="b.id"
+							:value="b.id"
+						>
+							{{ b.name || b.username }}
+						</option>
+					</select>
+				</label>
 				<label class="inline">
 					{{ $t('settings.tokens.expires') }}
 					<input
@@ -182,6 +204,7 @@ li { display: flex; justify-content: space-between; align-items: center; gap: 1r
 details { padding: 0.8rem 0; }
 summary { cursor: pointer; font-weight: 600; }
 form { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 0.7rem; max-width: 30rem; }
+select { border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.55rem; background: var(--bg); color: var(--text); font: inherit; }
 input:not([type='checkbox']) { border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; background: var(--bg); color: var(--text); font: inherit; }
 label.inline { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 fieldset { border: 1px solid var(--border); border-radius: 8px; max-height: 18rem; overflow-y: auto; }

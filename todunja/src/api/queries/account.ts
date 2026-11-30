@@ -1,6 +1,7 @@
 import {mutationOptions, queryOptions, useMutation, useQuery} from '@tanstack/vue-query'
 import {
-	caldavTokensCreate, caldavTokensDelete, caldavTokensList, userAvatarUpload, userDeletionCancel, userDeletionRequest,
+	botsCreate, botsDelete, botsList, botsUpdate, caldavTokensCreate, caldavTokensDelete, caldavTokensList, info, userAvatarUpload,
+	userIdentitiesLink, userIdentitiesList, userIdentitiesPreview, userIdentitiesUnlink, userDeletionCancel, userDeletionRequest,
 	userExportDownload, userExportRequest, userExportStatus, userGetAvatarProvider, userSetAvatarProvider,
 	userWebhooksCreate, userWebhooksDelete, userWebhooksEvents, userWebhooksList,
 } from '../generated'
@@ -13,6 +14,9 @@ export const accountKeys = {
 	webhookEvents: ['settings', 'webhook-events'] as const,
 	export: ['settings', 'export'] as const,
 	avatar: ['settings', 'avatar'] as const,
+	bots: ['settings', 'bots'] as const,
+	identities: ['settings', 'identities'] as const,
+	instance: ['settings', 'instance'] as const,
 }
 
 // --- CalDAV tokens -------------------------------------------------------------------------------
@@ -153,3 +157,90 @@ export const uploadAvatarMutationOptions = () => mutationOptions({
 export const useAvatarProvider = () => useQuery(avatarProviderQuery())
 export const useSetAvatarProvider = () => useMutation(setAvatarProviderMutationOptions())
 export const useUploadAvatar = () => useMutation(uploadAvatarMutationOptions())
+
+// --- bot accounts --------------------------------------------------------------------------------
+
+export const botsQuery = () => queryOptions({
+	queryKey: accountKeys.bots,
+	queryFn: () => fetchAllPages(async page => (await botsList({query: {page}})).data),
+})
+
+export const BOT_ACTIVE = 0
+export const BOT_DISABLED = 2
+
+export interface CreateBotInput {
+	username: string
+	name: string
+}
+
+export const createBotMutationOptions = () => mutationOptions({
+	mutationFn: async (input: CreateBotInput) => (await botsCreate({body: {username: input.username, name: input.name || undefined}})).data,
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: accountKeys.bots}),
+})
+
+export const setBotStatusMutationOptions = () => mutationOptions({
+	mutationFn: async ({id, status}: {id: number, status: number}) => {
+		await botsUpdate({path: {bot: id}, body: {status}})
+	},
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: accountKeys.bots}),
+})
+
+export const deleteBotMutationOptions = () => mutationOptions({
+	mutationFn: async (id: number) => {
+		await botsDelete({path: {bot: id}})
+	},
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: accountKeys.bots}),
+})
+
+export const useBots = () => useQuery(botsQuery())
+export const useCreateBot = () => useMutation(createBotMutationOptions())
+export const useSetBotStatus = () => useMutation(setBotStatusMutationOptions())
+export const useDeleteBot = () => useMutation(deleteBotMutationOptions())
+
+// --- external (OpenID Connect) accounts ----------------------------------------------------------
+
+// Public instance info: tells whether OpenID is on and which providers can be linked.
+export const instanceQuery = () => queryOptions({
+	queryKey: accountKeys.instance,
+	queryFn: async () => (await info()).data,
+	staleTime: 60 * 60_000,
+})
+
+export const identitiesQuery = () => queryOptions({
+	queryKey: accountKeys.identities,
+	queryFn: async () => (await userIdentitiesList()).data.items ?? [],
+})
+
+export const unlinkIdentityMutationOptions = () => mutationOptions({
+	mutationFn: async (input: {id: number, password: string, totpPasscode?: string}) => {
+		await userIdentitiesUnlink({path: {identity: input.id}, body: {password: input.password, totp_passcode: input.totpPasscode}})
+	},
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: accountKeys.identities}),
+})
+
+export interface IdentityCallback {
+	provider: string
+	code: string
+	redirectUrl: string
+}
+
+export const previewIdentityMutationOptions = () => mutationOptions({
+	mutationFn: async (input: IdentityCallback) =>
+		(await userIdentitiesPreview({body: {provider: input.provider, code: input.code, redirect_url: input.redirectUrl}})).data,
+})
+
+export const linkIdentityMutationOptions = () => mutationOptions({
+	mutationFn: async (input: IdentityCallback & {password: string, totpPasscode?: string}) => {
+		await userIdentitiesLink({body: {
+			provider: input.provider, code: input.code, redirect_url: input.redirectUrl,
+			password: input.password, totp_passcode: input.totpPasscode,
+		}})
+	},
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: accountKeys.identities}),
+})
+
+export const useInstance = () => useQuery(instanceQuery())
+export const useIdentities = () => useQuery(identitiesQuery())
+export const useUnlinkIdentity = () => useMutation(unlinkIdentityMutationOptions())
+export const usePreviewIdentity = () => useMutation(previewIdentityMutationOptions())
+export const useLinkIdentity = () => useMutation(linkIdentityMutationOptions())

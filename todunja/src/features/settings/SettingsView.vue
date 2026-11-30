@@ -1,22 +1,26 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useRoute} from 'vue-router'
+import {useInstance} from '@/api/queries/account'
 import {useSettingsFields} from '@/api/queries/settings'
 import type {SectionId} from '@/domain/settingsSchema'
 import AccountSection from './AccountSection.vue'
+import BotsSection from './BotsSection.vue'
 import CaldavSection from './CaldavSection.vue'
 import DataSection from './DataSection.vue'
 import FieldSection from './FieldSection.vue'
 import GeneralSection from './GeneralSection.vue'
+import LinkedAccountsSection from './LinkedAccountsSection.vue'
 import SecuritySection from './SecuritySection.vue'
 import SessionsSection from './SessionsSection.vue'
 import TokensSection from './TokensSection.vue'
 import WebhooksSection from './WebhooksSection.vue'
 
-type PageId = SectionId | 'security' | 'tokens' | 'caldav' | 'webhooks' | 'sessions' | 'data'
+type PageId = SectionId | 'security' | 'tokens' | 'caldav' | 'webhooks' | 'bots' | 'linked' | 'sessions' | 'data'
 
 const route = useRoute()
 const {data: schema} = useSettingsFields()
+const {data: instance} = useInstance()
 
 // Sections that have nothing to show stay out of the menu, so a server without new settings has no "more".
 const pages = computed<PageId[]>(() => {
@@ -24,7 +28,9 @@ const pages = computed<PageId[]>(() => {
 	const optional: SectionId[] = ['reminders', 'privacy']
 	return [
 		'account', 'general', ...optional.filter(s => placed?.[s].length),
-		'security', 'tokens', 'caldav', 'webhooks', 'sessions', 'data',
+		'security', 'tokens', 'caldav', 'webhooks', 'bots',
+		...(instance.value?.auth?.openid_connect?.enabled ? ['linked' as const] : []),
+		'sessions', 'data',
 		...(placed?.more.length ? ['more' as const] : []),
 	]
 })
@@ -59,6 +65,8 @@ const current = computed<PageId>(() => {
 				<TokensSection v-else-if="current === 'tokens'" />
 				<CaldavSection v-else-if="current === 'caldav'" />
 				<WebhooksSection v-else-if="current === 'webhooks'" />
+				<BotsSection v-else-if="current === 'bots'" />
+				<LinkedAccountsSection v-else-if="current === 'linked'" />
 				<SessionsSection v-else-if="current === 'sessions'" />
 				<DataSection v-else-if="current === 'data'" />
 				<FieldSection

@@ -126,6 +126,12 @@ const onInput = (e: Event) => commit((e.target as HTMLInputElement).value)
 			@change="onSelect"
 		>
 			<option
+				v-if="!text"
+				value=""
+			>
+				{{ $t('settings.none') }}
+			</option>
+			<option
 				v-for="l in languages"
 				:key="l"
 				:value="l"
