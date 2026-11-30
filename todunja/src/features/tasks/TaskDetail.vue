@@ -8,7 +8,11 @@ import {htmlToPlain, isSimpleHtml, plainToHtml} from '@/domain/richtext'
 import {toUiPriority, toVikunjaPriority, PRIORITY_COLORS, type UiPriority} from '@/domain/priority'
 import {filterSuggestions} from '@/domain/suggest'
 import LabelChip from '@/ui/LabelChip.vue'
-import DueEditor from './DueEditor.vue'
+import DatePickerDialog from '@/features/dates/DatePickerDialog.vue'
+import type {DatePickerResult} from '@/features/dates/types'
+import {formatDue} from '@/domain/dates'
+import {describeRepeat, fromRepeatFields} from '@/domain/recurrence'
+import Icon from '@/ui/Icon.vue'
 import {useTaskActions} from './useTaskActions'
 
 const props = defineProps<{taskId: number}>()
@@ -21,6 +25,7 @@ const {setDone, remove, patch} = useTaskActions()
 const addLabel = useAddLabel()
 const removeLabel = useRemoveLabel()
 
+const dateOpen = ref(false)
 const title = ref('')
 const description = ref('')
 const newLabel = ref('')
@@ -43,6 +48,17 @@ watch(() => task.value?.id, () => {
 }, {immediate: true})
 
 const priority = computed(() => toUiPriority(task.value?.priority))
+const due = computed(() => formatDue(task.value?.due_date))
+const repeatText = computed(() => {
+	const choice = fromRepeatFields(task.value?.repeat_after, task.value?.repeat_mode)
+	return choice.kind === 'none' ? '' : describeRepeat(choice)
+})
+
+function applyDate(result: DatePickerResult) {
+	if (task.value) {
+		patch(task.value, {due_date: result.due, repeat_after: result.repeat_after, repeat_mode: result.repeat_mode})
+	}
+}
 const PRIORITIES: UiPriority[] = [1, 2, 3, 4]
 
 function saveTitle() {
@@ -159,10 +175,18 @@ function onDelete() {
 
 			<section>
 				<h3>Fälligkeit</h3>
-				<DueEditor
-					:modelValue="task.due_date"
-					@update:modelValue="patch(task, {due_date: $event})"
-				/>
+				<button
+					class="datebtn"
+					:class="due?.bucket"
+					@click="dateOpen = true"
+				>
+					<Icon name="today" />
+					<span>{{ due?.text ?? 'Kein Datum' }}</span>
+					<span
+						v-if="repeatText"
+						class="repeat"
+					><Icon name="repeat" /> {{ repeatText }}</span>
+				</button>
 			</section>
 
 			<section>
@@ -222,6 +246,14 @@ function onDelete() {
 				Aufgabe löschen
 			</button>
 		</div>
+		<DatePickerDialog
+			:open="dateOpen"
+			:due="task?.due_date"
+			:repeatAfter="task?.repeat_after"
+			:repeatMode="task?.repeat_mode"
+			@close="dateOpen = false"
+			@apply="applyDate"
+		/>
 	</aside>
 </template>
 
@@ -245,6 +277,13 @@ h3 { margin: 0 0 0.4rem; font-size: 0.72rem; text-transform: uppercase; letter-s
 .options { margin: 0.4rem 0 0; }
 .option { background: none; border: 0; padding: 0; cursor: pointer; }
 input, textarea { border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--bg); width: 100%; resize: vertical; }
+.datebtn { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; cursor: pointer; color: var(--text); font: inherit; }
+.datebtn:hover { background: var(--bg-hover); }
+.datebtn.overdue { color: #d1453b; }
+.datebtn.today { color: #058527; }
+.datebtn.tomorrow { color: #eb8909; }
+.datebtn :deep(.icon) { width: 1.1rem; height: 1.1rem; }
+.repeat { margin-left: auto; color: var(--text-muted); font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.3rem; }
 .muted { color: var(--text-muted); font-size: 0.85rem; }
 .danger { justify-self: start; background: none; border: 0; color: var(--danger); cursor: pointer; padding: 0; }
 

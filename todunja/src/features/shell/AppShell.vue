@@ -27,6 +27,10 @@ let pendingGo = false
 let goTimer: ReturnType<typeof setTimeout> | undefined
 
 function onKey(e: KeyboardEvent) {
+	// A modal (date picker, quick add) owns the keyboard while it is open.
+	if (document.querySelector('dialog[open]')) {
+		return
+	}
 	if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || quickAddOpen.value) {
 		return
 	}

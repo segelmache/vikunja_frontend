@@ -54,3 +54,10 @@ finishing a change to the shell.
 
 Labels are coloured (`hex_color`), listed in the sidebar and Browse, and open a task list per label.
 Quick add suggests labels after `@` and projects after `#` (Tab accepts).
+
+## Dates
+
+One date picker (`features/dates/`) is used by quick add and the task detail: free-text input,
+quick choices, a scrolling month calendar with task dots, time and repeat. Changes apply with the
+check mark; the quick choices apply at once. Dates can be typed in German; `domain/germanDates.ts`
+rewrites phrases to the English ones the shared parser understands.

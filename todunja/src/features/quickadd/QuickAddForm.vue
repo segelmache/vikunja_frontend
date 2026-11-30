@@ -9,7 +9,8 @@ import {formatDue, parseDue} from '@/domain/dates'
 import {PRIORITY_COLORS, toUiPriority, toVikunjaPriority, type UiPriority} from '@/domain/priority'
 import {resolveQuickAdd} from '@/domain/quickAdd/resolve'
 import {activeToken, applySuggestion, filterSuggestions, removeToken} from '@/domain/suggest'
-import DueEditor from '@/features/tasks/DueEditor.vue'
+import DatePickerDialog from '@/features/dates/DatePickerDialog.vue'
+import type {DatePickerResult} from '@/features/dates/types'
 import LabelChip from '@/ui/LabelChip.vue'
 import {showToast} from '@/ui/toast'
 
@@ -23,7 +24,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{created: [], cancel: []}>()
 
-type Panel = 'date' | 'priority' | 'labels' | 'project'
+type Panel = 'priority' | 'labels' | 'project'
 
 const {data: projects} = useProjects()
 const {data: labels} = useLabels()
@@ -32,11 +33,18 @@ const create = useCreateTask()
 
 const text = ref('')
 const panel = ref<Panel | null>(null)
+const dateOpen = ref(false)
 const newLabel = ref('')
 const input = useTemplateRef<HTMLInputElement>('input')
 
 // Choices made with the chips win over what the text says.
-const picked = reactive<{due?: Date | null, priority?: number, labels: string[], projectId?: number}>({labels: []})
+const picked = reactive<{
+	due?: Date | null
+	repeat?: {repeat_after: number, repeat_mode: number} | null
+	priority?: number
+	labels: string[]
+	projectId?: number
+}>({labels: []})
 
 const defaultProjectId = computed(() => props.projectId ?? user.value?.settings?.default_project_id ?? 0)
 const parsed = computed(() => resolveQuickAdd(text.value, {
@@ -47,6 +55,7 @@ const parsed = computed(() => resolveQuickAdd(text.value, {
 const targetProjectId = computed(() => picked.projectId ?? parsed.value.projectId)
 const dueDate = computed(() => picked.due !== undefined ? picked.due : parsed.value.dueDate ?? props.defaultDue ?? null)
 const priority = computed(() => picked.priority ?? parsed.value.priority)
+const repeat = computed(() => picked.repeat !== undefined ? picked.repeat : parsed.value.repeat)
 const labelNames = computed(() => [...new Set([...parsed.value.labels, ...picked.labels])])
 
 const projectTitle = computed(() => projects.value?.find(p => p.id === targetProjectId.value)?.title)
@@ -84,8 +93,13 @@ function toggle(next: Panel) {
 	panel.value = panel.value === next ? null : next
 }
 
-function setDue(iso: string) {
-	picked.due = parseDue(iso)
+function applyDate(result: DatePickerResult) {
+	picked.due = parseDue(result.due)
+	// 0/0 means "no repeat"; null (not undefined) keeps a repeat in the text from coming back.
+	picked.repeat = result.repeat_after > 0 || result.repeat_mode === 1
+		? {repeat_after: result.repeat_after, repeat_mode: result.repeat_mode}
+		: null
+	focusInput()
 }
 
 function focusInput() {
@@ -129,6 +143,7 @@ function reset() {
 	text.value = ''
 	panel.value = null
 	picked.due = undefined
+	picked.repeat = undefined
 	picked.priority = undefined
 	picked.labels = []
 	picked.projectId = undefined
@@ -148,7 +163,7 @@ function submit() {
 		showToast(`Projekt „${r.unknownProject}“ nicht gefunden, Aufgabe wurde im Standardprojekt gespeichert.`)
 	}
 	create.mutate({
-		result: {...r, projectId: targetProjectId.value, dueDate: dueDate.value, priority: priority.value, labels: labelNames.value},
+		result: {...r, projectId: targetProjectId.value, dueDate: dueDate.value, priority: priority.value, labels: labelNames.value, repeat: repeat.value},
 		labels: [...(labels.value ?? [])],
 	}, {onSuccess: () => emit('created')})
 	reset()
@@ -199,10 +214,10 @@ function submit() {
 			<button
 				type="button"
 				class="chip"
-				:class="[dueLabel?.bucket, {on: dueLabel, open: panel === 'date'}]"
-				@click="toggle('date')"
+				:class="[dueLabel?.bucket, {on: dueLabel || repeat, open: dateOpen}]"
+				@click="panel = null; dateOpen = true"
 			>
-				{{ dueLabel?.text ?? 'Datum' }}
+				{{ dueLabel?.text ?? 'Datum' }}{{ repeat ? ' ↻' : '' }}
 			</button>
 			<button
 				type="button"
@@ -229,24 +244,14 @@ function submit() {
 			>
 				# {{ projectTitle ?? 'Projekt' }}
 			</button>
-			<span
-				v-if="parsed.repeat"
-				class="chip on static"
-			>Wiederholung</span>
 		</div>
 
 		<div
 			v-if="panel"
 			class="panel"
 		>
-			<DueEditor
-				v-if="panel === 'date'"
-				:modelValue="dueDate?.toISOString()"
-				@update:modelValue="setDue"
-			/>
-
 			<div
-				v-else-if="panel === 'priority'"
+				v-if="panel === 'priority'"
 				class="prios"
 			>
 				<button
@@ -326,6 +331,15 @@ function submit() {
 			</button>
 		</div>
 	</form>
+
+	<DatePickerDialog
+		:open="dateOpen"
+		:due="dueDate?.toISOString()"
+		:repeatAfter="repeat?.repeat_after"
+		:repeatMode="repeat?.repeat_mode"
+		@close="dateOpen = false; focusInput()"
+		@apply="applyDate"
+	/>
 </template>
 
 <style scoped>
@@ -341,7 +355,6 @@ function submit() {
 .chip.overdue { color: #d1453b; }
 .chip.today { color: #058527; }
 .chip.tomorrow { color: #eb8909; }
-.chip.static { cursor: default; }
 .panel { border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem; background: var(--bg-sidebar); max-height: 40vh; overflow-y: auto; }
 .prios { display: flex; gap: 0.5rem; }
 .prio { border: 2px solid var(--prio); background: transparent; border-radius: 8px; padding: 0.3rem 0.9rem; cursor: pointer; font-weight: 600; color: var(--prio); }

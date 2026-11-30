@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 
-export type IconName = 'inbox' | 'today' | 'upcoming' | 'browse' | 'plus' | 'hash' | 'chevron' | 'comment'
+export type IconName =
+	| 'inbox' | 'today' | 'upcoming' | 'browse' | 'plus' | 'hash' | 'chevron' | 'comment'
+	| 'sun' | 'nextweek' | 'weekend' | 'clock' | 'repeat' | 'close' | 'check' | 'nodate'
 
 const props = defineProps<{name: IconName, text?: string}>()
 
@@ -14,6 +16,14 @@ const PATHS: Record<IconName, string> = {
 	hash: 'M5 9h14 M5 15h14 M10 4L8 20 M16 4l-2 16',
 	chevron: 'M9 6l6 6-6 6',
 	comment: 'M4 5h16v11H9l-5 4z',
+	sun: 'M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
+	nextweek: 'M4 5h16v15H4z M9 12.5h6 M12.5 9.5l3 3-3 3',
+	weekend: 'M5 11V8a2 2 0 012-2h10a2 2 0 012 2v3 M3 13a2 2 0 014 0v2h10v-2a2 2 0 014 0v4H3z M6 19v1 M18 19v1',
+	clock: 'M12 3a9 9 0 100 18 9 9 0 000-18z M12 7v5l3 2',
+	repeat: 'M17 2l3 3-3 3 M20 5H9a5 5 0 00-5 5 M7 22l-3-3 3-3 M4 19h11a5 5 0 005-5',
+	close: 'M6 6l12 12 M18 6L6 18',
+	check: 'M5 12l5 5 9-10',
+	nodate: 'M4 5h16v15H4z M4 9h16 M9.5 12.5l5 5 M14.5 12.5l-5 5',
 }
 
 const dots = computed(() => props.name === 'upcoming'
