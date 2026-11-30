@@ -79,7 +79,7 @@ rewrites phrases to the English ones the shared parser understands.
 ## Settings
 
 `/settings` (sidebar header, Browse on phones) has Account, General, Reminders, Privacy, Two-factor
-authentication, API tokens, Sessions and, when the server offers more, "More settings". The fields of the general settings are not
+authentication, API tokens, CalDAV, Webhooks, Sessions, Data and account, and, when the server offers more, "More settings". The fields of the general settings are not
 hard-coded: `api/queries/settings.ts` reads `/api/v2/openapi.json` at runtime and
 `domain/settingsSchema.ts` turns the `GET /user/settings/general` response into form fields
 (boolean = switch, enum = select, integer/number, string, `*_time` = time input). Known fields
@@ -88,7 +88,8 @@ Vikunja adds later shows up under "More settings" with the description from the 
 frontend change needed. If the spec cannot be loaded, the known fields are used. Objects and
 arrays have no generic editor, so those need a hand-built control. Flows (password, email,
 2FA, API tokens, sessions) are built by hand; the token permission list comes from
-`/tokens/routes`. CalDAV, webhooks, avatar, data export and account deletion are not here yet.
+`/tokens/routes`. Account deletion is requested here, but the confirmation link in the email
+still opens Vikunja's own frontend. CalDAV clients use `<host>/dav/`, which `deploy/nginx.conf` proxies too.
 
 ## Display options
 

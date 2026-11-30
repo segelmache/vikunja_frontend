@@ -4,13 +4,16 @@ import {useRoute} from 'vue-router'
 import {useSettingsFields} from '@/api/queries/settings'
 import type {SectionId} from '@/domain/settingsSchema'
 import AccountSection from './AccountSection.vue'
+import CaldavSection from './CaldavSection.vue'
+import DataSection from './DataSection.vue'
 import FieldSection from './FieldSection.vue'
 import GeneralSection from './GeneralSection.vue'
 import SecuritySection from './SecuritySection.vue'
 import SessionsSection from './SessionsSection.vue'
 import TokensSection from './TokensSection.vue'
+import WebhooksSection from './WebhooksSection.vue'
 
-type PageId = SectionId | 'security' | 'tokens' | 'sessions'
+type PageId = SectionId | 'security' | 'tokens' | 'caldav' | 'webhooks' | 'sessions' | 'data'
 
 const route = useRoute()
 const {data: schema} = useSettingsFields()
@@ -21,7 +24,7 @@ const pages = computed<PageId[]>(() => {
 	const optional: SectionId[] = ['reminders', 'privacy']
 	return [
 		'account', 'general', ...optional.filter(s => placed?.[s].length),
-		'security', 'tokens', 'sessions',
+		'security', 'tokens', 'caldav', 'webhooks', 'sessions', 'data',
 		...(placed?.more.length ? ['more' as const] : []),
 	]
 })
@@ -54,7 +57,10 @@ const current = computed<PageId>(() => {
 				<GeneralSection v-else-if="current === 'general'" />
 				<SecuritySection v-else-if="current === 'security'" />
 				<TokensSection v-else-if="current === 'tokens'" />
+				<CaldavSection v-else-if="current === 'caldav'" />
+				<WebhooksSection v-else-if="current === 'webhooks'" />
 				<SessionsSection v-else-if="current === 'sessions'" />
+				<DataSection v-else-if="current === 'data'" />
 				<FieldSection
 					v-else
 					:section="current"
