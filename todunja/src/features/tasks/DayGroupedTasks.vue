@@ -15,11 +15,13 @@ const props = defineProps<{
 	showUndated?: boolean
 	// Days that are always shown, even without tasks (so they offer a "+").
 	ensureDays?: Date[]
+	// Orders tasks inside each section (defaults to date, priority, creation).
+	sorter?: (tasks: Task[]) => Task[]
 }>()
 
 const {patch} = useTaskActions()
 
-const groups = computed(() => groupByDay(props.tasks))
+const groups = computed(() => groupByDay(props.tasks, new Date(), props.sorter))
 const days = computed(() => {
 	const byKey = new Map(groups.value.days.map(d => [d.key, d]))
 	for (const date of props.ensureDays ?? []) {

@@ -61,3 +61,11 @@ One date picker (`features/dates/`) is used by quick add and the task detail: fr
 quick choices, a scrolling month calendar with task dots, time and repeat. Changes apply with the
 check mark; the quick choices apply at once. Dates can be typed in German; `domain/germanDates.ts`
 rewrites phrases to the English ones the shared parser understands.
+
+## Display options
+
+Every list view (Inbox, Today, projects, labels) has an "Anzeige" sheet: completed tasks, grouping
+(date, none, priority, project, label), sort and order, and filters for date and priority. They are
+stored per view in the user's `frontend_settings.todunja.views[<view>]` (merge patch, so views and
+devices do not overwrite each other) and reset with "Zurücksetzen". Completed tasks are only
+loaded for the last 14 days. Upcoming has no options: it is always by day.

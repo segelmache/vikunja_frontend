@@ -20,10 +20,11 @@ export interface DayGroups {
 	days: {date: Date, key: string, tasks: Task[]}[]
 }
 
-export function groupByDay(tasks: Task[], now: Date = new Date()): DayGroups {
+// `sorter` orders tasks inside each section; the days themselves are always chronological.
+export function groupByDay(tasks: Task[], now: Date = new Date(), sorter: (tasks: Task[]) => Task[] = sortTasks): DayGroups {
 	const groups: DayGroups = {undated: [], overdue: [], days: []}
 	const byKey = new Map<string, {date: Date, key: string, tasks: Task[]}>()
-	for (const task of sortTasks(tasks)) {
+	for (const task of sorter(tasks)) {
 		const due = parseDue(task.due_date)
 		const bucket = dueBucket(task.due_date, now)
 		if (!due) {
@@ -41,6 +42,7 @@ export function groupByDay(tasks: Task[], now: Date = new Date()): DayGroups {
 			byKey.get(key)!.tasks.push(task)
 		}
 	}
+	groups.days.sort((a, b) => a.date.getTime() - b.date.getTime())
 	return groups
 }
 

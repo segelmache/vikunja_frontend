@@ -3,7 +3,7 @@ import {computed} from 'vue'
 
 export type IconName =
 	| 'inbox' | 'today' | 'upcoming' | 'browse' | 'plus' | 'hash' | 'chevron' | 'comment'
-	| 'sun' | 'nextweek' | 'weekend' | 'clock' | 'repeat' | 'close' | 'check' | 'nodate'
+	| 'sun' | 'nextweek' | 'weekend' | 'clock' | 'repeat' | 'close' | 'check' | 'nodate' | 'sliders'
 
 const props = defineProps<{name: IconName, text?: string}>()
 
@@ -24,6 +24,7 @@ const PATHS: Record<IconName, string> = {
 	close: 'M6 6l12 12 M18 6L6 18',
 	check: 'M5 12l5 5 9-10',
 	nodate: 'M4 5h16v15H4z M4 9h16 M9.5 12.5l5 5 M14.5 12.5l-5 5',
+	sliders: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 4v6 M9 14v6',
 }
 
 const dots = computed(() => props.name === 'upcoming'

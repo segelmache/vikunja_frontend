@@ -84,10 +84,23 @@ export function quickDate(kind: QuickDate, now: Date = new Date()): Date {
 	}
 }
 
-// Server-side filter for the Today list: everything open that is due before tomorrow 00:00 local.
+// Completed tasks are only fetched for a recent window, never the whole history.
+export const COMPLETED_WINDOW_DAYS = 14
+
+// Open tasks plus the ones finished since `since`.
+export const openOrRecentlyDone = (since: Date): string => `(done = false || done_at > ${since.toISOString()})`
+
+export const completedSince = (now: Date = new Date()): Date => addDays(startOfDay(now), -COMPLETED_WINDOW_DAYS)
+
+// Server-side filter for the Today list: everything open that is due before tomorrow 00:00 local,
+// and, when asked, what was completed today.
 // The server rounds "now/d" unreliably and treats "<" as inclusive at the exact boundary,
 // so use an absolute bound one second earlier.
-export function todayFilter(now: Date = new Date()): string {
-	const bound = new Date(addDays(startOfDay(now), 1).getTime() - 1000)
-	return `done = false && due_date < ${bound.toISOString()}`
+export function todayFilter(now: Date = new Date(), includeCompleted = false): string {
+	const bound = new Date(addDays(startOfDay(now), 1).getTime() - 1000).toISOString()
+	if (!includeCompleted) {
+		return `done = false && due_date < ${bound}`
+	}
+	const startOfToday = new Date(startOfDay(now).getTime() - 1000)
+	return `due_date < ${bound} && ${openOrRecentlyDone(startOfToday)}`
 }

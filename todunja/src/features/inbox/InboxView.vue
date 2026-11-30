@@ -10,6 +10,6 @@ const {data: user} = useCurrentUser()
 		v-if="user?.settings?.default_project_id"
 		:projectId="user.settings.default_project_id"
 		title="Eingang"
-		groupByDay
+		viewKey="inbox"
 	/>
 </template>

@@ -20,35 +20,35 @@ import {
 import type {Label, Task, TaskWritable} from '../generated'
 import {fetchAllPages} from '../pagination'
 import {labelKeys} from './labels'
-import {addDays, NO_DATE, startOfDay, todayFilter} from '@/domain/dates'
+import {addDays, completedSince, NO_DATE, openOrRecentlyDone, startOfDay, todayFilter} from '@/domain/dates'
 import type {QuickAddResult} from '@/domain/quickAdd/resolve'
 
 export const taskKeys = {
 	all: ['tasks'] as const,
 	lists: () => [...taskKeys.all, 'list'] as const,
-	project: (projectId: number) => [...taskKeys.lists(), 'project', projectId] as const,
-	today: () => [...taskKeys.lists(), 'today'] as const,
+	project: (projectId: number, withDone = false) => [...taskKeys.lists(), 'project', projectId, withDone ? 'with-done' : 'open'] as const,
+	today: (withDone = false) => [...taskKeys.lists(), 'today', withDone ? 'with-done' : 'open'] as const,
 	upcoming: () => [...taskKeys.lists(), 'upcoming'] as const,
-	label: (labelId: number) => [...taskKeys.lists(), 'label', labelId] as const,
+	label: (labelId: number, withDone = false) => [...taskKeys.lists(), 'label', labelId, withDone ? 'with-done' : 'open'] as const,
 	detail: (id: number) => [...taskKeys.all, 'detail', id] as const,
 }
 
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
-export const projectTasksQuery = (projectId: number) => queryOptions({
-	queryKey: taskKeys.project(projectId),
+export const projectTasksQuery = (projectId: number, withDone = false) => queryOptions({
+	queryKey: taskKeys.project(projectId, withDone),
 	queryFn: () => fetchAllPages(async page => (await projectTasksList({
 		path: {project: projectId},
-		query: {page, filter: 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc'], expand: ['comment_count']},
+		query: {page, filter: withDone ? openOrRecentlyDone(completedSince()) : 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc'], expand: ['comment_count']},
 	})).data),
 })
 
-export const todayTasksQuery = () => queryOptions({
-	queryKey: taskKeys.today(),
+export const todayTasksQuery = (withDone = false) => queryOptions({
+	queryKey: taskKeys.today(withDone),
 	queryFn: () => fetchAllPages(async page => (await tasksList({
 		query: {
 			page,
-			filter: todayFilter(),
+			filter: todayFilter(new Date(), withDone),
 			expand: ['comment_count'],
 			sort_by: ['due_date', 'id'],
 			order_by: ['asc', 'asc'],
@@ -75,12 +75,12 @@ export const upcomingTasksQuery = () => queryOptions({
 	},
 })
 
-export const labelTasksQuery = (labelId: number) => queryOptions({
-	queryKey: taskKeys.label(labelId),
+export const labelTasksQuery = (labelId: number, withDone = false) => queryOptions({
+	queryKey: taskKeys.label(labelId, withDone),
 	queryFn: () => fetchAllPages(async page => (await tasksList({
 		query: {
 			page,
-			filter: `done = false && labels in ${labelId}`,
+			filter: withDone ? `labels in ${labelId} && ${openOrRecentlyDone(completedSince())}` : `done = false && labels in ${labelId}`,
 			expand: ['comment_count'],
 			sort_by: ['due_date', 'id'],
 			order_by: ['asc', 'asc'],
@@ -98,10 +98,12 @@ export const useTask = (id: () => number | null) => useQuery(() => ({
 	enabled: id() !== null,
 }))
 
-export const useProjectTasks = (projectId: () => number) => useQuery(() => projectTasksQuery(projectId()))
-export const useTodayTasks = () => useQuery(todayTasksQuery())
+export const useProjectTasks = (projectId: () => number, withDone: () => boolean = () => false) =>
+	useQuery(() => projectTasksQuery(projectId(), withDone()))
+export const useTodayTasks = (withDone: () => boolean = () => false) => useQuery(() => todayTasksQuery(withDone()))
 export const useUpcomingTasks = () => useQuery(upcomingTasksQuery())
-export const useLabelTasks = (labelId: () => number) => useQuery(() => labelTasksQuery(labelId()))
+export const useLabelTasks = (labelId: () => number, withDone: () => boolean = () => false) =>
+	useQuery(() => labelTasksQuery(labelId(), withDone()))
 
 // --- cache helpers -------------------------------------------------------------------------
 

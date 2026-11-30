@@ -15,5 +15,6 @@ const project = computed(() => projects.value?.find(p => p.id === id.value))
 		:key="id"
 		:projectId="id"
 		:title="project?.title ?? '…'"
+		:viewKey="`project:${id}`"
 	/>
 </template>

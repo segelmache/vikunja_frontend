@@ -60,3 +60,11 @@ describe('todayFilter', () => {
 		expect(todayFilter(now)).toBe(`done = false && due_date < ${new Date(2026, 11, 2, 23, 59, 59).toISOString()}`)
 	})
 })
+
+describe('todayFilter with completed tasks', () => {
+	it('adds tasks completed today', () => {
+		const filter = todayFilter(now, true)
+		expect(filter).toContain(`due_date < ${new Date(2026, 11, 2, 23, 59, 59).toISOString()}`)
+		expect(filter).toContain(`(done = false || done_at > ${new Date(2026, 11, 1, 23, 59, 59).toISOString()})`)
+	})
+})
