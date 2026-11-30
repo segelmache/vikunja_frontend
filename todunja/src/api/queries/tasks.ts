@@ -29,6 +29,7 @@ export const taskKeys = {
 	project: (projectId: number) => [...taskKeys.lists(), 'project', projectId] as const,
 	today: () => [...taskKeys.lists(), 'today'] as const,
 	upcoming: () => [...taskKeys.lists(), 'upcoming'] as const,
+	label: (labelId: number) => [...taskKeys.lists(), 'label', labelId] as const,
 	detail: (id: number) => [...taskKeys.all, 'detail', id] as const,
 }
 
@@ -74,6 +75,19 @@ export const upcomingTasksQuery = () => queryOptions({
 	},
 })
 
+export const labelTasksQuery = (labelId: number) => queryOptions({
+	queryKey: taskKeys.label(labelId),
+	queryFn: () => fetchAllPages(async page => (await tasksList({
+		query: {
+			page,
+			filter: `done = false && labels in ${labelId}`,
+			expand: ['comment_count'],
+			sort_by: ['due_date', 'id'],
+			order_by: ['asc', 'asc'],
+		},
+	})).data),
+})
+
 export const taskQuery = (id: number) => queryOptions({
 	queryKey: taskKeys.detail(id),
 	queryFn: async () => (await tasksRead({path: {task: id}})).data,
@@ -87,6 +101,7 @@ export const useTask = (id: () => number | null) => useQuery(() => ({
 export const useProjectTasks = (projectId: () => number) => useQuery(() => projectTasksQuery(projectId()))
 export const useTodayTasks = () => useQuery(todayTasksQuery())
 export const useUpcomingTasks = () => useQuery(upcomingTasksQuery())
+export const useLabelTasks = (labelId: () => number) => useQuery(() => labelTasksQuery(labelId()))
 
 // --- cache helpers -------------------------------------------------------------------------
 
@@ -172,19 +187,30 @@ export interface CreateTaskInput {
 	labels: Label[]
 }
 
-async function ensureLabel(title: string, known: Label[]): Promise<Label> {
-	const existing = known.find(l => l.title?.toLowerCase() === title.toLowerCase())
+// Two quick adds in a row may both name a label that does not exist yet; share one creation.
+const pendingLabels = new Map<string, Promise<Label>>()
+
+function ensureLabel(title: string, known: Label[]): Promise<Label> {
+	const key = title.toLowerCase()
+	const existing = known.find(l => l.title?.toLowerCase() === key)
 	if (existing) {
-		return existing
+		return Promise.resolve(existing)
 	}
-	const created = (await labelsCreate({body: {title}})).data
-	known.push(created)
-	return created
+	let pending = pendingLabels.get(key)
+	if (!pending) {
+		pending = labelsCreate({body: {title}})
+			.then(res => res.data)
+			.finally(() => pendingLabels.delete(key))
+		pendingLabels.set(key, pending)
+	}
+	return pending
 }
 
 // Creates the task, then resolves labels (creating unknown ones) and attaches them.
 export const createTaskMutationOptions = () => mutationOptions({
-	mutationFn: async ({result, labels}: CreateTaskInput) => {
+	// Quick adds run one after another: later ones can reuse labels the earlier ones created.
+	scope: {id: 'create-task'},
+	mutationFn: async ({result, labels}: CreateTaskInput, {client}) => {
 		const body: TaskWritable = {
 			title: result.title,
 			project_id: result.projectId,
@@ -196,6 +222,9 @@ export const createTaskMutationOptions = () => mutationOptions({
 		const attached: Label[] = []
 		for (const title of result.labels) {
 			const label = await ensureLabel(title, labels)
+			// Visible to the next quick add right away, before the labels list refetches.
+			client.setQueryData<Label[]>(labelKeys.list(), current =>
+				current && !current.some(l => l.id === label.id) ? [...current, label] : current)
 			await taskLabelsCreate({path: {task: task.id!}, body: {label_id: label.id}})
 			attached.push(label)
 		}

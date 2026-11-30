@@ -58,5 +58,5 @@ const ITEMS: {route: string, label: string, icon: IconName, text?: string}[] = [
 	background: var(--accent); color: var(--accent-contrast); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
 }
 .fab :deep(.icon) { width: 1.9rem; height: 1.9rem; }
-@media (max-width: 800px) { .mobile { display: block; } }
+@media (max-width: 700px) { .mobile { display: block; } }
 </style>

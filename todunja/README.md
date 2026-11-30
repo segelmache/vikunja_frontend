@@ -3,7 +3,7 @@
 A lean, keyboard-first frontend for Vikunja. It is independent of `frontend/`
 and only talks to the public `/api/v2`. Nothing in the Vikunja backend changes.
 
-See `plans/todunja-frontend.md` (local, gitignored) for the roadmap. Status: Phase 2 in progress (mobile shell, day-grouped lists, Upcoming).
+See `plans/todunja-frontend.md` (local, gitignored) for the roadmap. Status: Phase 2 in progress (responsive shell, day-grouped lists, Upcoming, labels).
 
 ## Develop
 
@@ -42,3 +42,15 @@ repeats ("tomorrow 9am", "every week"). `G` then `I` / `T` / `U` jumps to Inbox 
 - Descriptions are edited as plain text only when the HTML is simple (paragraphs and line breaks);
   anything richer is shown read-only until a rich editor lands.
 - Repeats Vikunja cannot store (for example "every 3 months") are not supported.
+
+## Layout
+
+Three ranges: phone (up to 700px: bottom navigation, quick add and task detail as bottom sheets),
+tablet (up to 1099px: narrower sidebar, task detail as an overlay) and desktop (sidebar, list and
+detail side by side). `M` collapses the sidebar. Check all of them (390, 768, 1024, 1440px) before
+finishing a change to the shell.
+
+## Labels
+
+Labels are coloured (`hex_color`), listed in the sidebar and Browse, and open a task list per label.
+Quick add suggests labels after `@` and projects after `#` (Tab accepts).

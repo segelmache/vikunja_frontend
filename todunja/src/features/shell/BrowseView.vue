@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {useCurrentUser} from '@/api/queries/user'
 import {useSignOut} from './useSignOut'
+import LabelNav from './LabelNav.vue'
 import ProjectNav from './ProjectNav.vue'
 
 const {data: user} = useCurrentUser()
@@ -11,6 +12,7 @@ const {signOut} = useSignOut()
 	<section>
 		<h1>Durchsuchen</h1>
 		<ProjectNav />
+		<LabelNav />
 		<footer>
 			<span>{{ user?.name || user?.username }}</span>
 			<button

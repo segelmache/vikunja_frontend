@@ -6,6 +6,7 @@ import {quickAddOpen} from '@/features/quickadd/state'
 import TaskDetail from '@/features/tasks/TaskDetail.vue'
 import AppSidebar from './AppSidebar.vue'
 import BottomNav from './BottomNav.vue'
+import {sidebarCollapsed} from './state'
 
 const route = useRoute()
 const router = useRouter()
@@ -42,7 +43,9 @@ function onKey(e: KeyboardEvent) {
 		}
 		return
 	}
-	if (key === 'q') {
+	if (key === 'm') {
+		sidebarCollapsed.value = !sidebarCollapsed.value
+	} else if (key === 'q') {
 		e.preventDefault()
 		quickAddOpen.value = true
 	} else if (key === 'g') {
@@ -60,12 +63,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
 	<div
 		class="shell"
-		:class="{withDetail: taskId}"
+		:class="{withDetail: taskId, collapsed: sidebarCollapsed}"
 	>
-		<AppSidebar />
+		<AppSidebar v-if="!sidebarCollapsed" />
 		<main class="content">
+			<button
+				v-if="sidebarCollapsed"
+				class="reopen"
+				aria-label="Seitenleiste öffnen"
+				@click="sidebarCollapsed = false"
+			>
+				☰
+			</button>
 			<RouterView />
 		</main>
+		<div
+			v-if="taskId"
+			class="backdrop"
+			@click="closeDetail"
+		/>
 		<TaskDetail
 			v-if="taskId"
 			:key="taskId"
@@ -79,11 +95,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <style scoped>
 .shell { display: grid; grid-template-columns: var(--sidebar-width) 1fr; height: 100%; }
+.shell.collapsed { grid-template-columns: 1fr; }
 .shell.withDetail { grid-template-columns: var(--sidebar-width) 1fr auto; }
-.content { overflow-y: auto; padding: 2rem 1.5rem; }
-.content > :deep(*) { max-width: 720px; margin-inline: auto; }
-@media (max-width: 800px) {
-	.shell, .shell.withDetail { grid-template-columns: 1fr; }
+.shell.withDetail.collapsed { grid-template-columns: 1fr auto; }
+.content { overflow-y: auto; padding: 2rem 1.5rem; position: relative; }
+.content > :deep(section), .content > :deep(div) { max-width: 720px; margin-inline: auto; }
+.reopen { position: sticky; top: 0; float: left; margin: -1rem 0 0 -0.6rem; background: none; border: 0; font-size: 1.3rem; cursor: pointer; color: var(--text-muted); }
+.backdrop { display: none; }
+
+/* Tablet: narrower sidebar; the detail panel becomes an overlay (see TaskDetail). */
+@media (max-width: 1099px) {
+	.shell { --sidebar-width: 240px; }
+	.shell.withDetail { grid-template-columns: var(--sidebar-width) 1fr; }
+	.shell.withDetail.collapsed { grid-template-columns: 1fr; }
+	.backdrop { display: block; position: fixed; inset: 0; background: rgb(0 0 0 / 0.25); z-index: 40; }
+}
+
+/* Phone: bottom navigation instead of the sidebar. */
+@media (max-width: 700px) {
+	.shell, .shell.withDetail, .shell.collapsed, .shell.withDetail.collapsed { grid-template-columns: 1fr; }
 	.content { padding: 1.2rem 1rem 9rem; }
+	.reopen { display: none; }
 }
 </style>

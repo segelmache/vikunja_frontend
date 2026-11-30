@@ -7,6 +7,7 @@ import {formatDue, hasTime, parseDue} from '@/domain/dates'
 import {PRIORITY_COLORS, toUiPriority} from '@/domain/priority'
 import {snippet} from '@/domain/richtext'
 import Icon from '@/ui/Icon.vue'
+import LabelChip from '@/ui/LabelChip.vue'
 import {useTaskActions} from './useTaskActions'
 
 const props = withDefaults(defineProps<{task: Task, showProject?: boolean, showDue?: boolean}>(), {
@@ -72,11 +73,12 @@ function open() {
 					class="due"
 					:class="due.bucket"
 				>{{ due.text }}</span>
-				<span
+				<LabelChip
 					v-for="label in task.labels"
 					:key="label.id"
-					class="label"
-				>{{ label.title }}</span>
+					:label="label"
+					link
+				/>
 			</span>
 			<span
 				v-if="task.comment_count || (showProject && projectTitle)"
@@ -116,5 +118,4 @@ function open() {
 .due.overdue { color: #d1453b; }
 .due.today { color: #058527; }
 .due.tomorrow { color: #eb8909; }
-.label::before { content: '@'; opacity: 0.6; }
 </style>

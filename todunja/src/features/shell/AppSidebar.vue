@@ -3,7 +3,9 @@ import {computed} from 'vue'
 import {useTodayTasks} from '@/api/queries/tasks'
 import {useCurrentUser} from '@/api/queries/user'
 import {quickAddOpen} from '@/features/quickadd/state'
+import {sidebarCollapsed} from './state'
 import {useSignOut} from './useSignOut'
+import LabelNav from './LabelNav.vue'
 import ProjectNav from './ProjectNav.vue'
 
 const {data: user} = useCurrentUser()
@@ -16,12 +18,22 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 	<aside class="sidebar">
 		<header class="user">
 			<strong>{{ user?.name || user?.username }}</strong>
-			<button
-				class="link"
-				@click="signOut"
-			>
-				Abmelden
-			</button>
+			<span class="tools">
+				<button
+					class="link"
+					@click="signOut"
+				>
+					Abmelden
+				</button>
+				<button
+					class="link"
+					aria-label="Seitenleiste einklappen"
+					title="Einklappen (M)"
+					@click="sidebarCollapsed = true"
+				>
+					«
+				</button>
+			</span>
 		</header>
 
 		<nav aria-label="Navigation">
@@ -64,6 +76,7 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 				</li>
 			</ul>
 			<ProjectNav />
+			<LabelNav />
 		</nav>
 	</aside>
 </template>
@@ -71,6 +84,7 @@ const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).
 <style scoped>
 .sidebar { background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: 1rem 0.75rem; overflow-y: auto; }
 .user { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0.6rem 1rem; }
+.tools { display: flex; gap: 0.6rem; }
 .link { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.8rem; }
 .link:hover { color: var(--text); }
 .newtask { display: flex; justify-content: space-between; width: 100%; margin-bottom: 0.8rem; padding: 0.45rem 0.6rem; border: 0; border-radius: 6px; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
@@ -82,5 +96,5 @@ kbd { font: inherit; font-size: 0.72rem; color: var(--text-muted); border: 1px s
 .item.router-link-active { background: var(--bg-active); font-weight: 600; }
 .today { display: flex; justify-content: space-between; }
 .count { font-size: 0.78rem; color: var(--text-muted); }
-@media (max-width: 800px) { .sidebar { display: none; } }
+@media (max-width: 700px) { .sidebar { display: none; } }
 </style>
