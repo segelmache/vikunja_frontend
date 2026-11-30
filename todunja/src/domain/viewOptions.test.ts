@@ -8,8 +8,8 @@ const at = (m: number, d: number, h = 0) => new Date(2026, m - 1, d, h).toISOStr
 const base = (key = 'inbox'): ViewOptions => defaultsFor(key)
 
 describe('defaultsFor / resolveOptions', () => {
-	it('keeps projects flat and everything else by date', () => {
-		expect(defaultsFor('project:3')).toMatchObject({groupBy: 'none', sortBy: 'created'})
+	it('shows projects by section and everything else by date', () => {
+		expect(defaultsFor('project:3')).toMatchObject({groupBy: 'section', sortBy: 'created', layout: 'list'})
 		expect(defaultsFor('inbox')).toMatchObject({groupBy: 'date', sortBy: 'date'})
 		expect(defaultsFor('label:2').groupBy).toBe('date')
 	})
@@ -17,9 +17,10 @@ describe('defaultsFor / resolveOptions', () => {
 	it('falls back to defaults for missing, partial or invalid stored values', () => {
 		expect(resolveOptions('inbox', undefined)).toEqual(base())
 		expect(resolveOptions('inbox', 'junk')).toEqual(base())
-		expect(resolveOptions('inbox', {groupBy: 'priority', sortBy: 'nonsense', priorityFilter: 7})).toEqual({
+		expect(resolveOptions('inbox', {groupBy: 'priority', sortBy: 'nonsense', priorityFilter: 7, layout: 'cards'})).toEqual({
 			...base(), groupBy: 'priority',
 		})
+		expect(resolveOptions('project:1', {layout: 'board'}).layout).toBe('board')
 		expect(resolveOptions('inbox', {showCompleted: true, priorityFilter: 2})).toMatchObject({showCompleted: true, priorityFilter: 2})
 	})
 

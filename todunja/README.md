@@ -69,3 +69,12 @@ Every list view (Inbox, Today, projects, labels) has an "Anzeige" sheet: complet
 stored per view in the user's `frontend_settings.todunja.views[<view>]` (merge patch, so views and
 devices do not overwrite each other) and reset with "Zurücksetzen". Completed tasks are only
 loaded for the last 14 days. Upcoming has no options: it is always by day.
+
+## Sections and board
+
+Sections are the buckets of a project's Kanban view (only where it is in manual mode). Lists show
+them as headed groups (the default bucket without a heading); "Anzeige" switches a project to a
+board. Tasks are dragged between sections/columns (Sortable; a short press on touch screens),
+moved from the task detail, or created directly in a section. Moving a task into the view's done
+bucket completes it, and out of it reopens it. Tasks are ordered by the chosen sort inside a
+section, not by hand, and sections cannot be reordered yet.

@@ -39,7 +39,7 @@ export const projectTasksQuery = (projectId: number, withDone = false) => queryO
 	queryKey: taskKeys.project(projectId, withDone),
 	queryFn: () => fetchAllPages(async page => (await projectTasksList({
 		path: {project: projectId},
-		query: {page, filter: withDone ? openOrRecentlyDone(completedSince()) : 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc'], expand: ['comment_count']},
+		query: {page, filter: withDone ? openOrRecentlyDone(completedSince()) : 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc'], expand: ['comment_count', 'buckets']},
 	})).data),
 })
 
@@ -90,7 +90,7 @@ export const labelTasksQuery = (labelId: number, withDone = false) => queryOptio
 
 export const taskQuery = (id: number) => queryOptions({
 	queryKey: taskKeys.detail(id),
-	queryFn: async () => (await tasksRead({path: {task: id}})).data,
+	queryFn: async () => (await tasksRead({path: {task: id}, query: {expand: ['buckets']}})).data,
 })
 
 export const useTask = (id: () => number | null) => useQuery(() => ({
@@ -187,6 +187,8 @@ export const restoreTaskMutationOptions = () => mutationOptions({
 export interface CreateTaskInput {
 	result: QuickAddResult
 	labels: Label[]
+	// Create the task directly in this section (bucket of the project's Kanban view).
+	bucketId?: number
 }
 
 // Two quick adds in a row may both name a label that does not exist yet; share one creation.
@@ -212,10 +214,11 @@ function ensureLabel(title: string, known: Label[]): Promise<Label> {
 export const createTaskMutationOptions = () => mutationOptions({
 	// Quick adds run one after another: later ones can reuse labels the earlier ones created.
 	scope: {id: 'create-task'},
-	mutationFn: async ({result, labels}: CreateTaskInput, {client}) => {
+	mutationFn: async ({result, labels, bucketId}: CreateTaskInput, {client}) => {
 		const body: TaskWritable = {
 			title: result.title,
 			project_id: result.projectId,
+			...(bucketId ? {bucket_id: bucketId} : {}),
 			...(result.dueDate ? {due_date: result.dueDate.toISOString()} : {}),
 			...(result.priority ? {priority: result.priority} : {}),
 			...(result.repeat ?? {}),

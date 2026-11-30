@@ -17,6 +17,8 @@ import {showToast} from '@/ui/toast'
 const props = defineProps<{
 	// New tasks land here unless the text names a project; falls back to the user's inbox.
 	projectId?: number
+	// Create the task directly in this section of `projectId`.
+	bucketId?: number
 	// Applied when nothing else sets a date.
 	defaultDue?: Date
 	autofocus?: boolean
@@ -165,6 +167,8 @@ function submit() {
 	create.mutate({
 		result: {...r, projectId: targetProjectId.value, dueDate: dueDate.value, priority: priority.value, labels: labelNames.value, repeat: repeat.value},
 		labels: [...(labels.value ?? [])],
+		// A section only makes sense in its own project.
+		bucketId: targetProjectId.value === props.projectId ? props.bucketId : undefined,
 	}, {onSuccess: () => emit('created')})
 	reset()
 	input.value?.focus()

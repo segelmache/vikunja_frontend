@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
+import {useProjectSections} from '@/api/queries/sections'
 import {useProjectTasks} from '@/api/queries/tasks'
 import QuickAddForm from '@/features/quickadd/QuickAddForm.vue'
 import {startOfDay} from '@/domain/dates'
+import BoardView from '@/features/sections/BoardView.vue'
+import SectionedTasks from '@/features/sections/SectionedTasks.vue'
 import TaskSections from '@/features/view/TaskSections.vue'
 import {useViewOptions} from '@/api/queries/viewOptions'
 import {useTaskView} from '@/features/view/useTaskView'
@@ -23,24 +26,40 @@ const today = [startOfDay(new Date())]
 const {options} = useViewOptions(() => props.viewKey)
 const {data: tasks, isPending} = useProjectTasks(() => props.projectId, () => options.value.showCompleted)
 const {visible, sections, openCount, sorter} = useTaskView(() => tasks.value, options)
+
+// Sections are the buckets of the project's Kanban view; without them lists are flat and there is no board.
+const {viewId, sections: projectSections, isPending: sectionsPending} = useProjectSections(() => props.projectId)
+const hasSections = computed(() => !!viewId.value && projectSections.value.length > 0)
+const board = computed(() => options.value.layout === 'board' && hasSections.value)
+const grouping = computed(() => options.value.groupBy === 'section' && !hasSections.value ? 'none' : options.value.groupBy)
+const loading = computed(() => isPending.value || sectionsPending.value)
 </script>
 
 <template>
-	<section>
+	<section :style="board ? {maxWidth: 'none'} : undefined">
 		<ViewHeader
 			:title="title"
 			:viewKey="viewKey"
 			:count="tasks ? openCount : undefined"
+			:hasSections="hasSections"
 		/>
 		<p
-			v-if="isPending"
+			v-if="loading"
 			class="muted"
 		>
 			Lädt …
 		</p>
+		<BoardView
+			v-else-if="board && viewId"
+			:projectId="projectId"
+			:viewId="viewId"
+			:sections="projectSections"
+			:tasks="visible"
+			:showCompleted="options.showCompleted"
+		/>
 		<template v-else>
 			<DayGroupedTasks
-				v-if="options.groupBy === 'date'"
+				v-if="grouping === 'date'"
 				:tasks="visible"
 				:projectId="projectId"
 				:showProject="false"
@@ -48,9 +67,16 @@ const {visible, sections, openCount, sorter} = useTaskView(() => tasks.value, op
 				showUndated
 				:ensureDays="today"
 			/>
+			<SectionedTasks
+				v-else-if="grouping === 'section' && viewId"
+				:projectId="projectId"
+				:viewId="viewId"
+				:sections="projectSections"
+				:tasks="visible"
+			/>
 			<template v-else>
 				<TaskList
-					v-if="options.groupBy === 'none'"
+					v-if="grouping === 'none'"
 					:tasks="visible"
 					:showProject="false"
 				/>

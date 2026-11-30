@@ -3,21 +3,27 @@ import {useViewOptions} from '@/api/queries/viewOptions'
 import {
 	DATE_FILTERS,
 	GROUPS,
+	LAYOUTS,
 	ORDER_LABELS,
 	SORTS,
 	type DateFilter,
 	type GroupBy,
+	type Layout,
 	type SortBy,
 } from '@/domain/viewOptions'
+import {computed} from 'vue'
 import Icon from '@/ui/Icon.vue'
 import Sheet from '@/ui/Sheet.vue'
 
-const props = defineProps<{open: boolean, viewKey: string}>()
+const props = defineProps<{open: boolean, viewKey: string, hasSections?: boolean}>()
 const emit = defineEmits<{close: []}>()
 
 const {options, customized, update, reset} = useViewOptions(() => props.viewKey)
 
-const GROUP_LABELS: Record<GroupBy, string> = {date: 'Datum', none: 'Keine', priority: 'Priorität', project: 'Projekt', label: 'Etikett'}
+// Layout and section grouping only exist for projects that have sections.
+const groups = computed(() => GROUPS.filter(g => g !== 'section' || props.hasSections))
+const LAYOUT_LABELS: Record<Layout, string> = {list: 'Liste', board: 'Board'}
+const GROUP_LABELS: Record<GroupBy, string> = {date: 'Datum', section: 'Abschnitt', none: 'Keine', priority: 'Priorität', project: 'Projekt', label: 'Etikett'}
 const SORT_LABELS: Record<SortBy, string> = {date: 'Datum', priority: 'Priorität', name: 'Name', created: 'Erstellt'}
 const DATE_LABELS: Record<DateFilter, string> = {all: 'Alle', overdue: 'Überfällig', today: 'Heute', week: 'Nächste 7 Tage', none: 'Ohne Datum'}
 const PRIORITY_FILTERS = [
@@ -51,7 +57,33 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 		</header>
 
 		<div class="body">
-			<div class="group">
+			<template v-if="hasSections">
+				<h3>Layout</h3>
+				<div
+					class="layouts"
+					role="radiogroup"
+					aria-label="Layout"
+				>
+					<button
+						v-for="l in LAYOUTS"
+						:key="l"
+						type="button"
+						role="radio"
+						class="layout"
+						:class="{active: options.layout === l}"
+						:aria-checked="options.layout === l"
+						@click="update({layout: l})"
+					>
+						<span
+							class="glyph"
+							:class="l"
+						><i /><i /><i /></span>
+						{{ LAYOUT_LABELS[l] }}
+					</button>
+				</div>
+			</template>
+
+			<div class="group spaced">
 				<label class="row">
 					<span class="name">Erledigte Aufgaben</span>
 					<input
@@ -74,7 +106,7 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 						@change="update({groupBy: ($event.target as HTMLSelectElement).value as GroupBy})"
 					>
 						<option
-							v-for="g in GROUPS"
+							v-for="g in groups"
 							:key="g"
 							:value="g"
 						>{{ GROUP_LABELS[g] }}</option>
@@ -164,5 +196,15 @@ select { border: 0; background: transparent; color: var(--text-muted); font: inh
 .switch::after { content: ''; position: absolute; top: 0.15rem; left: 0.15rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
 .switch:checked { background: #058527; }
 .switch:checked::after { transform: translateX(1.1rem); }
+.layouts { display: flex; gap: 0.8rem; justify-content: center; margin-bottom: 0.4rem; }
+.layout { display: grid; justify-items: center; gap: 0.4rem; background: none; border: 0; cursor: pointer; font: inherit; color: var(--text-muted); padding: 0.2rem; }
+.layout.active { color: var(--text); font-weight: 600; }
+.glyph { width: 3.4rem; height: 4.4rem; border: 2px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.4rem; background: var(--bg-sidebar); }
+.glyph.board { flex-direction: row; }
+.glyph i { flex: 1; border-radius: 3px; background: var(--border); }
+.glyph.list i { flex: none; height: 0.35rem; }
+.layout.active .glyph { border-color: var(--text); }
+.layout.active .glyph i { background: var(--text-muted); }
+.spaced { margin-top: 1rem; }
 .reset { margin-top: 1rem; background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; }
 </style>

@@ -2,11 +2,14 @@ import type {Label, Project, Task} from '@/api/generated'
 import {addDays, dueBucket, parseDue, startOfDay} from './dates'
 import {toUiPriority, type UiPriority} from './priority'
 
-export type GroupBy = 'date' | 'none' | 'priority' | 'project' | 'label'
+export type GroupBy = 'date' | 'none' | 'section' | 'priority' | 'project' | 'label'
+export type Layout = 'list' | 'board'
 export type SortBy = 'date' | 'priority' | 'name' | 'created'
 export type DateFilter = 'all' | 'overdue' | 'today' | 'week' | 'none'
 
 export interface ViewOptions {
+	// Board (columns) is only offered for project views.
+	layout: Layout
 	showCompleted: boolean
 	groupBy: GroupBy
 	sortBy: SortBy
@@ -16,16 +19,22 @@ export interface ViewOptions {
 	priorityFilter: 'all' | UiPriority
 }
 
-export const GROUPS: GroupBy[] = ['date', 'none', 'priority', 'project', 'label']
+export const GROUPS: GroupBy[] = ['date', 'section', 'none', 'priority', 'project', 'label']
+export const LAYOUTS: Layout[] = ['list', 'board']
+
+// Inbox and projects are projects; Today and labels span several.
+export const isProjectView = (viewKey: string): boolean => viewKey === 'inbox' || viewKey.startsWith('project:')
 export const SORTS: SortBy[] = ['date', 'priority', 'name', 'created']
 export const DATE_FILTERS: DateFilter[] = ['all', 'overdue', 'today', 'week', 'none']
 
-// Project lists are flat and in creation order; everything else is by date.
+// Project lists show their sections in creation order; everything else is by day.
+// Where a project has no sections, "section" falls back to a flat list.
 export function defaultsFor(viewKey: string): ViewOptions {
 	const isProject = viewKey.startsWith('project:')
 	return {
+		layout: 'list',
 		showCompleted: false,
-		groupBy: isProject ? 'none' : 'date',
+		groupBy: isProject ? 'section' : 'date',
 		sortBy: isProject ? 'created' : 'date',
 		order: 'asc',
 		dateFilter: 'all',
@@ -41,6 +50,7 @@ export function resolveOptions(viewKey: string, stored: unknown): ViewOptions {
 	const d = defaultsFor(viewKey)
 	const s = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>
 	return {
+		layout: pick(s.layout, LAYOUTS, d.layout),
 		showCompleted: typeof s.showCompleted === 'boolean' ? s.showCompleted : d.showCompleted,
 		groupBy: pick(s.groupBy, GROUPS, d.groupBy),
 		sortBy: pick(s.sortBy, SORTS, d.sortBy),
@@ -131,6 +141,7 @@ export function groupTasks(
 	switch (groupBy) {
 		case 'none':
 		case 'date':
+		case 'section':
 			return tasks.length ? [{key: 'all', title: '', tasks}] : []
 		case 'priority':
 			for (const t of tasks) {

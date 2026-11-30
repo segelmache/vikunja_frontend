@@ -3,7 +3,10 @@ import DOMPurify from 'dompurify'
 import {computed, ref, watch} from 'vue'
 import {useLabels} from '@/api/queries/labels'
 import {useProjects} from '@/api/queries/projects'
+import {useProjectSections} from '@/api/queries/sections'
 import {useAddLabel, useRemoveLabel, useTask} from '@/api/queries/tasks'
+import {bucketIdOf} from '@/domain/sections'
+import {useSectionActions} from '@/features/sections/useSectionActions'
 import {htmlToPlain, isSimpleHtml, plainToHtml} from '@/domain/richtext'
 import {toUiPriority, toVikunjaPriority, PRIORITY_COLORS, type UiPriority} from '@/domain/priority'
 import {filterSuggestions} from '@/domain/suggest'
@@ -26,6 +29,14 @@ const addLabel = useAddLabel()
 const removeLabel = useRemoveLabel()
 
 const dateOpen = ref(false)
+
+// Section (bucket of the project's Kanban view), if the project has any.
+const {viewId, sections} = useProjectSections(() => task.value?.project_id)
+const sectionActions = useSectionActions(() => ({projectId: task.value?.project_id ?? 0, viewId: viewId.value, sections: sections.value}))
+const currentSection = computed(() => {
+	const id = viewId.value && task.value ? bucketIdOf(task.value, viewId.value) : null
+	return id ?? sections.value.find(s => s.isDefault)?.id
+})
 const title = ref('')
 const description = ref('')
 const newLabel = ref('')
@@ -149,6 +160,23 @@ function onDelete() {
 					@keydown.enter="($event.target as HTMLInputElement).blur()"
 				>
 			</div>
+
+			<section v-if="sections.length">
+				<h3>Abschnitt</h3>
+				<select
+					:value="currentSection"
+					aria-label="Abschnitt"
+					@change="sectionActions.moveTask(task, Number(($event.target as HTMLSelectElement).value))"
+				>
+					<option
+						v-for="s in sections"
+						:key="s.id"
+						:value="s.id"
+					>
+						{{ s.title }}{{ s.isDone ? ' (erledigt)' : '' }}
+					</option>
+				</select>
+			</section>
 
 			<section>
 				<h3>Beschreibung</h3>
@@ -276,6 +304,7 @@ h3 { margin: 0 0 0.4rem; font-size: 0.72rem; text-transform: uppercase; letter-s
 .labels, .options { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
 .options { margin: 0.4rem 0 0; }
 .option { background: none; border: 0; padding: 0; cursor: pointer; }
+select { border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--bg); width: 100%; font: inherit; color: var(--text); }
 input, textarea { border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--bg); width: 100%; resize: vertical; }
 .datebtn { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; cursor: pointer; color: var(--text); font: inherit; }
 .datebtn:hover { background: var(--bg-hover); }

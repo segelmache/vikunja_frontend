@@ -4,7 +4,7 @@ import {useViewOptions} from '@/api/queries/viewOptions'
 import Icon from '@/ui/Icon.vue'
 import ViewOptionsDialog from './ViewOptionsDialog.vue'
 
-const props = defineProps<{title: string, viewKey: string, count?: number}>()
+const props = defineProps<{title: string, viewKey: string, count?: number, hasSections?: boolean}>()
 
 const open = ref(false)
 const {customized} = useViewOptions(() => props.viewKey)
@@ -33,6 +33,7 @@ const {customized} = useViewOptions(() => props.viewKey)
 		<ViewOptionsDialog
 			:open="open"
 			:viewKey="viewKey"
+			:hasSections="hasSections"
 			@close="open = false"
 		/>
 	</header>

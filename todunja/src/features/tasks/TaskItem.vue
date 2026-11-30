@@ -42,6 +42,7 @@ function open() {
 <template>
 	<li
 		class="task"
+		:data-task-id="task.id"
 		:class="{done: task.done, selected: String(task.id) === route.query.task}"
 	>
 		<button
