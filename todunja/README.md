@@ -76,6 +76,23 @@ quick choices, a scrolling month calendar with task dots, time and repeat. Chang
 check mark; the quick choices apply at once. Dates can be typed in German; `domain/germanDates.ts`
 rewrites phrases to the English ones the shared parser understands.
 
+## Settings
+
+`/settings` (sidebar header, Browse on phones) has Account, General, Reminders, Privacy, Two-factor
+authentication, API tokens, CalDAV, Webhooks, Bot accounts, External accounts (only when the server has OpenID Connect), Sessions, Data and account, and, when the server offers more, "More settings". The fields of the general settings are not
+hard-coded: `api/queries/settings.ts` reads `/api/v2/openapi.json` at runtime and
+`domain/settingsSchema.ts` turns the `GET /user/settings/general` response into form fields
+(boolean = switch, enum = select, integer/number, string, `*_time` = time input). Known fields
+get a section, a translated label and a better widget (time zone, week start, project); a field
+Vikunja adds later shows up under "More settings" with the description from the spec, no
+frontend change needed. If the spec cannot be loaded, the known fields are used. Objects and
+arrays have no generic editor, so those need a hand-built control. Flows (password, email,
+2FA, API tokens, sessions) are built by hand; the token permission list comes from
+`/tokens/routes`. Linking an external account sends the user to the provider and back to
+`<host>/auth/openid/<provider key>`; the provider must allow that address as redirect URI (the page
+shows it). Todunja itself has no OpenID login. Account deletion is requested here, but the confirmation link in the email
+still opens Vikunja's own frontend. CalDAV clients use `<host>/dav/`, which `deploy/nginx.conf` proxies too.
+
 ## Display options
 
 Every list view (Inbox, Today, projects, labels) has an "Anzeige" sheet: completed tasks, grouping

@@ -36,6 +36,12 @@ const {setting: language, set: setLanguage} = useLocaleSetting()
 				</option>
 			</select>
 		</label>
+		<RouterLink
+			:to="{name: 'settings'}"
+			class="settings"
+		>
+			{{ $t('settings.title') }}
+		</RouterLink>
 		<footer>
 			<span>{{ user?.name || user?.username }}</span>
 			<button
@@ -52,6 +58,8 @@ const {setting: language, set: setLanguage} = useLocaleSetting()
 h1 { margin: 0 0 0.5rem; font-size: 1.9rem; }
 label.language { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 2rem; padding: 0 0.6rem; color: var(--text-muted); }
 label.language select { border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.5rem; background: var(--bg); color: var(--text); font: inherit; }
+a.settings { display: block; margin-top: 1rem; padding: 0.5rem 0.6rem; border-radius: 6px; color: inherit; text-decoration: none; }
+a.settings:hover { background: var(--bg-hover); }
 footer { display: flex; justify-content: space-between; margin-top: 2rem; padding: 1rem 0.6rem; border-top: 1px solid var(--border); color: var(--text-muted); }
 .link { background: none; border: 0; color: var(--accent); cursor: pointer; }
 </style>

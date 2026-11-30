@@ -16,6 +16,8 @@ export const router = createRouter({
 				{path: 'today', name: 'today', component: () => import('@/features/today/TodayView.vue')},
 				{path: 'upcoming', name: 'upcoming', component: () => import('@/features/upcoming/UpcomingView.vue')},
 				{path: 'browse', name: 'browse', component: () => import('@/features/shell/BrowseView.vue')},
+				{path: 'settings/:section?', name: 'settings', component: () => import('@/features/settings/SettingsView.vue')},
+				{path: 'auth/openid/:provider', name: 'openid-link', component: () => import('@/features/settings/OpenIdLinkView.vue')},
 				{path: 'labels/:id', name: 'label', component: () => import('@/features/labels/LabelView.vue')},
 				{path: 'projects/:id', name: 'project', component: () => import('@/features/inbox/ProjectView.vue')},
 			],
