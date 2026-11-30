@@ -22,6 +22,7 @@ const adding = ref(false)
 		/>
 		<SectionList
 			class="cards"
+			flat
 			:sectionId="section.id"
 			:tasks="tasks"
 			@drop="(taskId, sectionId) => emit('drop', taskId, sectionId)"

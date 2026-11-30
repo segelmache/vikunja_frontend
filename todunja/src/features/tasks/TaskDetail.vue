@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import DOMPurify from 'dompurify'
 import {computed, ref, watch} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {useAddSubtask, useUnlinkSubtask} from '@/api/queries/subtasks'
+import {parentOf, subtasksOf} from '@/domain/subtasks'
 import {useLabels} from '@/api/queries/labels'
 import {useProjects} from '@/api/queries/projects'
 import {useProjectSections} from '@/api/queries/sections'
@@ -29,6 +32,28 @@ const addLabel = useAddLabel()
 const removeLabel = useRemoveLabel()
 
 const dateOpen = ref(false)
+
+const route = useRoute()
+const router = useRouter()
+const addSubtask = useAddSubtask()
+const unlinkSubtask = useUnlinkSubtask()
+const newSubtask = ref('')
+const subtasks = computed(() => task.value ? subtasksOf(task.value) : [])
+const parent = computed(() => task.value ? parentOf(task.value) : undefined)
+
+function openTask(id: number | undefined) {
+	if (id) {
+		void router.push({query: {...route.query, task: String(id)}})
+	}
+}
+
+function submitSubtask() {
+	const title = newSubtask.value.trim()
+	if (title && task.value) {
+		addSubtask.mutate({parent: task.value, title})
+	}
+	newSubtask.value = ''
+}
 
 // Section (bucket of the project's Kanban view), if the project has any.
 const {viewId, sections} = useProjectSections(() => task.value?.project_id)
@@ -161,6 +186,14 @@ function onDelete() {
 				>
 			</div>
 
+			<button
+				v-if="parent"
+				class="parent"
+				@click="openTask(parent.id)"
+			>
+				<Icon name="subtasks" /> Unteraufgabe von {{ parent.title }}
+			</button>
+
 			<section v-if="sections.length">
 				<h3>Abschnitt</h3>
 				<select
@@ -199,6 +232,55 @@ function onDelete() {
 				>
 					Formatierter Text wird in dieser Version nur angezeigt.
 				</p>
+			</section>
+
+			<section>
+				<h3>
+					Unteraufgaben<template v-if="subtasks.length">
+						· {{ subtasks.filter(t => t.done).length }}/{{ subtasks.length }}
+					</template>
+				</h3>
+				<ul
+					v-if="subtasks.length"
+					class="subs"
+				>
+					<li
+						v-for="sub in subtasks"
+						:key="sub.id"
+						:class="{done: sub.done}"
+					>
+						<button
+							class="check small"
+							role="checkbox"
+							:aria-checked="!!sub.done"
+							:aria-label="sub.done ? 'Wieder öffnen' : 'Erledigen'"
+							:style="{'--prio': PRIORITY_COLORS[toUiPriority(sub.priority)]}"
+							:class="{on: sub.done}"
+							@click="setDone(sub, !sub.done)"
+						/>
+						<button
+							class="sub-title"
+							@click="openTask(sub.id)"
+						>
+							{{ sub.title }}
+						</button>
+						<button
+							class="icon unlink"
+							aria-label="Verknüpfung entfernen"
+							title="Verknüpfung entfernen"
+							@click="unlinkSubtask.mutate({parentId: task.id!, childId: sub.id!})"
+						>
+							✕
+						</button>
+					</li>
+				</ul>
+				<form @submit.prevent="submitSubtask">
+					<input
+						v-model="newSubtask"
+						placeholder="Unteraufgabe hinzufügen"
+						aria-label="Unteraufgabe hinzufügen"
+					>
+				</form>
 			</section>
 
 			<section>
@@ -297,6 +379,15 @@ header { display: flex; justify-content: space-between; align-items: center; min
 .title:hover, .title:focus { border-color: var(--border); }
 .check { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--prio); background: color-mix(in srgb, var(--prio) 10%, transparent); cursor: pointer; padding: 0; }
 .check.on { background: var(--prio); }
+.check.small { width: 18px; height: 18px; }
+.parent { justify-self: start; display: inline-flex; align-items: center; gap: 0.3rem; background: none; border: 0; padding: 0; color: var(--text-muted); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.parent:hover { color: var(--accent); }
+.parent :deep(.icon) { width: 0.95rem; height: 0.95rem; }
+.subs { list-style: none; margin: 0 0 0.5rem; padding: 0; }
+.subs li { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.subs li.done .sub-title { text-decoration: line-through; color: var(--text-muted); }
+.sub-title { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
+.unlink { margin-left: 0; font-size: 0.8rem; opacity: 0.6; }
 h3 { margin: 0 0 0.4rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
 .prios { display: flex; gap: 0.4rem; }
 .prio { border: 2px solid var(--prio); background: transparent; border-radius: 6px; padding: 0.15rem 0.6rem; cursor: pointer; font-weight: 600; color: var(--prio); }

@@ -6,13 +6,15 @@ import {useProjects} from '@/api/queries/projects'
 import {formatDue, hasTime, parseDue} from '@/domain/dates'
 import {PRIORITY_COLORS, toUiPriority} from '@/domain/priority'
 import {snippet} from '@/domain/richtext'
+import {subtaskProgress} from '@/domain/subtasks'
 import Icon from '@/ui/Icon.vue'
 import LabelChip from '@/ui/LabelChip.vue'
 import {useTaskActions} from './useTaskActions'
 
-const props = withDefaults(defineProps<{task: Task, showProject?: boolean, showDue?: boolean}>(), {
+const props = withDefaults(defineProps<{task: Task, showProject?: boolean, showDue?: boolean, depth?: number}>(), {
 	showProject: true,
 	showDue: true,
+	depth: 0,
 })
 
 const route = useRoute()
@@ -31,6 +33,7 @@ const due = computed(() => {
 		: null
 })
 const color = computed(() => PRIORITY_COLORS[toUiPriority(props.task.priority)])
+const progress = computed(() => subtaskProgress(props.task))
 const preview = computed(() => snippet(props.task.description))
 const projectTitle = computed(() => projects.value?.find(p => p.id === props.task.project_id)?.title)
 
@@ -43,7 +46,8 @@ function open() {
 	<li
 		class="task"
 		:data-task-id="task.id"
-		:class="{done: task.done, selected: String(task.id) === route.query.task}"
+		:class="{done: task.done, selected: String(task.id) === route.query.task, sub: depth > 0}"
+		:style="depth ? {'--depth': depth} : undefined"
 	>
 		<button
 			class="check"
@@ -66,7 +70,7 @@ function open() {
 				class="preview"
 			>{{ preview }}</span>
 			<span
-				v-if="due || task.labels?.length"
+				v-if="due || task.labels?.length || progress"
 				class="meta"
 			>
 				<span
@@ -74,6 +78,11 @@ function open() {
 					class="due"
 					:class="due.bucket"
 				>{{ due.text }}</span>
+				<span
+					v-if="progress"
+					class="progress"
+					:title="`${progress.done} von ${progress.total} Unteraufgaben erledigt`"
+				><Icon name="subtasks" /> {{ progress.done }}/{{ progress.total }}</span>
 				<LabelChip
 					v-for="label in task.labels"
 					:key="label.id"
@@ -100,6 +109,7 @@ function open() {
 
 <style scoped>
 .task { display: flex; gap: 0.7rem; padding: 0.55rem 0.4rem; border-bottom: 1px solid var(--border); align-items: flex-start; }
+.task.sub { padding-left: calc(0.4rem + var(--depth) * 1.6rem); }
 .task.selected { background: var(--bg-hover); }
 .check {
 	flex: none; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; cursor: pointer;
@@ -116,6 +126,7 @@ function open() {
 .foot { justify-content: space-between; }
 .foot :deep(.icon) { width: 0.9rem; height: 0.9rem; vertical-align: -0.15em; }
 .project { margin-left: auto; }
+.progress :deep(.icon) { width: 0.9rem; height: 0.9rem; vertical-align: -0.15em; }
 .due.overdue { color: #d1453b; }
 .due.today { color: #058527; }
 .due.tomorrow { color: #eb8909; }

@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import {computed} from 'vue'
 import type {Task} from '@/api/generated'
+import {nestTasks} from '@/domain/subtasks'
 import TaskItem from '@/features/tasks/TaskItem.vue'
 import {vTaskDrop} from './taskDrop'
 
-withDefaults(defineProps<{tasks: Task[], sectionId: number, showProject?: boolean}>(), {showProject: false})
+const props = withDefaults(defineProps<{tasks: Task[], sectionId: number, showProject?: boolean, flat?: boolean}>(), {showProject: false})
 const emit = defineEmits<{drop: [taskId: number, sectionId: number]}>()
+
+// Board cards are not indented; they only show the progress.
+const items = computed(() => props.flat ? props.tasks.map(task => ({task, depth: 0})) : nestTasks(props.tasks))
 </script>
 
 <template>
@@ -15,9 +20,10 @@ const emit = defineEmits<{drop: [taskId: number, sectionId: number]}>()
 		:data-section-id="sectionId"
 	>
 		<TaskItem
-			v-for="task in tasks"
+			v-for="{task, depth} in items"
 			:key="task.id"
 			:task="task"
+			:depth="depth"
 			:showProject="showProject"
 		/>
 	</ul>

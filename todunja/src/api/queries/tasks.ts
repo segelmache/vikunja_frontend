@@ -109,10 +109,26 @@ export const useLabelTasks = (labelId: () => number, withDone: () => boolean = (
 
 type Lists = [readonly unknown[], Task[] | undefined][]
 
+// Other tasks carry a copy of this one in `related_tasks` (parent progress, subtask list).
+function patchRelated(task: Task, id: number, patch: Partial<Task>): Task {
+	const related = task.related_tasks
+	if (!related || !Object.values(related).some(list => list?.some(r => r.id === id))) {
+		return task
+	}
+	const next = Object.fromEntries(Object.entries(related).map(([kind, list]) =>
+		[kind, list?.map(r => r.id === id ? {...r, ...patch} : r) ?? null]))
+	return {...task, related_tasks: next}
+}
+
 function patchInLists(client: QueryClient, id: number, patch: Partial<Task>): void {
 	client.setQueriesData<Task[]>({queryKey: taskKeys.lists()}, current =>
-		current?.map(t => t.id === id ? {...t, ...patch} : t))
-	client.setQueryData<Task>(taskKeys.detail(id), current => current ? {...current, ...patch} : current)
+		current?.map(t => t.id === id ? {...t, ...patch} : patchRelated(t, id, patch)))
+	client.setQueriesData<Task>({queryKey: [...taskKeys.all, 'detail']}, current => {
+		if (!current) {
+			return current
+		}
+		return current.id === id ? {...current, ...patch} : patchRelated(current, id, patch)
+	})
 }
 
 // How long a completed task stays visible (dimmed) so it can still be undone.
