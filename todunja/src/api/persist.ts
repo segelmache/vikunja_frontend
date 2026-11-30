@@ -1,6 +1,7 @@
 import type {QueryClient} from '@tanstack/vue-query'
 import {persistQueryClient} from '@tanstack/query-persist-client-core'
 import {createSyncStoragePersister} from '@tanstack/query-sync-storage-persister'
+import {isShareView} from './session'
 
 const KEY = 'todunja.queryCache'
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -21,7 +22,7 @@ const storage = (): Storage | undefined => {
 // The last known data is shown right away (also offline) and refreshed in the background.
 export function persistQueries(client: QueryClient): void {
 	const store = storage()
-	if (!store) {
+	if (!store || isShareView()) {
 		return
 	}
 	persistQueryClient({

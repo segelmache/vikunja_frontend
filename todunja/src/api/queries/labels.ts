@@ -2,6 +2,7 @@ import {mutationOptions, queryOptions, useMutation, useQuery} from '@tanstack/vu
 import {labelsCreate, labelsDelete, labelsList, labelsUpdate} from '../generated'
 import type {Label} from '../generated'
 import {fetchAllPages} from '../pagination'
+import {isShareView} from '../session'
 
 export const labelKeys = {
 	all: ['labels'] as const,
@@ -12,6 +13,7 @@ export const labelsQuery = () => queryOptions({
 	queryKey: labelKeys.list(),
 	queryFn: () => fetchAllPages(async page => (await labelsList({query: {page}})).data),
 	staleTime: 5 * 60_000,
+	enabled: !isShareView(),
 })
 
 export const useLabels = () => useQuery(labelsQuery())

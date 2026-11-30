@@ -1,6 +1,6 @@
 import {client} from './generated/client.gen'
 import {authRefreshToken} from './generated'
-import {getToken, setToken} from './session'
+import {getLinkShare, getToken, isShareView, setToken} from './session'
 
 // Same-origin by default (reverse proxy or the Vite dev proxy). Override for a separate origin.
 export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v2'
@@ -32,7 +32,7 @@ export function configureApiClient(onSessionExpired: () => void): void {
 	client.interceptors.response.clear()
 
 	client.interceptors.request.use(request => {
-		const token = getToken()
+		const token = isShareView() ? getLinkShare()?.token : getToken()
 		if (token && !request.headers.has('Authorization')) {
 			request.headers.set('Authorization', `Bearer ${token}`)
 		}
@@ -42,7 +42,7 @@ export function configureApiClient(onSessionExpired: () => void): void {
 
 	client.interceptors.response.use(async (response, request) => {
 		const isAuthCall = new URL(request.url, location.href).pathname.endsWith('/user/token/refresh')
-		if (response.status !== 401 || isAuthCall || !getToken()) {
+		if (response.status !== 401 || isAuthCall || isShareView() || !getToken()) {
 			return response
 		}
 		const original = retryable.get(request)
