@@ -78,8 +78,8 @@ rewrites phrases to the English ones the shared parser understands.
 
 ## Settings
 
-`/settings` (sidebar header, Browse on phones) has Account, General, Reminders, Privacy, Sessions
-and, when the server offers more, "More settings". The fields of the general settings are not
+`/settings` (sidebar header, Browse on phones) has Account, General, Reminders, Privacy, Two-factor
+authentication, API tokens, Sessions and, when the server offers more, "More settings". The fields of the general settings are not
 hard-coded: `api/queries/settings.ts` reads `/api/v2/openapi.json` at runtime and
 `domain/settingsSchema.ts` turns the `GET /user/settings/general` response into form fields
 (boolean = switch, enum = select, integer/number, string, `*_time` = time input). Known fields
@@ -87,8 +87,8 @@ get a section, a translated label and a better widget (time zone, week start, pr
 Vikunja adds later shows up under "More settings" with the description from the spec, no
 frontend change needed. If the spec cannot be loaded, the known fields are used. Objects and
 arrays have no generic editor, so those need a hand-built control. Flows (password, email,
-sessions) are built by hand; 2FA, API tokens, CalDAV, webhooks and account deletion are not
-here yet.
+2FA, API tokens, sessions) are built by hand; the token permission list comes from
+`/tokens/routes`. CalDAV, webhooks, avatar, data export and account deletion are not here yet.
 
 ## Display options
 

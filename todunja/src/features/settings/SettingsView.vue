@@ -6,9 +6,11 @@ import type {SectionId} from '@/domain/settingsSchema'
 import AccountSection from './AccountSection.vue'
 import FieldSection from './FieldSection.vue'
 import GeneralSection from './GeneralSection.vue'
+import SecuritySection from './SecuritySection.vue'
 import SessionsSection from './SessionsSection.vue'
+import TokensSection from './TokensSection.vue'
 
-type PageId = SectionId | 'sessions'
+type PageId = SectionId | 'security' | 'tokens' | 'sessions'
 
 const route = useRoute()
 const {data: schema} = useSettingsFields()
@@ -16,8 +18,12 @@ const {data: schema} = useSettingsFields()
 // Sections that have nothing to show stay out of the menu, so a server without new settings has no "more".
 const pages = computed<PageId[]>(() => {
 	const placed = schema.value?.placed
-	const optional: SectionId[] = ['reminders', 'privacy', 'more']
-	return ['account', 'general', ...optional.filter(s => placed?.[s].length), 'sessions']
+	const optional: SectionId[] = ['reminders', 'privacy']
+	return [
+		'account', 'general', ...optional.filter(s => placed?.[s].length),
+		'security', 'tokens', 'sessions',
+		...(placed?.more.length ? ['more' as const] : []),
+	]
 })
 
 const current = computed<PageId>(() => {
@@ -46,6 +52,8 @@ const current = computed<PageId>(() => {
 				<h2>{{ $t(`settings.sections.${current}`) }}</h2>
 				<AccountSection v-if="current === 'account'" />
 				<GeneralSection v-else-if="current === 'general'" />
+				<SecuritySection v-else-if="current === 'security'" />
+				<TokensSection v-else-if="current === 'tokens'" />
 				<SessionsSection v-else-if="current === 'sessions'" />
 				<FieldSection
 					v-else

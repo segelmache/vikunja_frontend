@@ -1,5 +1,8 @@
 import {mutationOptions, queryOptions, useMutation, useQuery} from '@tanstack/vue-query'
-import {sessionsDelete, sessionsList, patchUserSettingsRead, userChangePassword, userTimezones, userUpdateEmail} from '../generated'
+import {
+	patchUserSettingsRead, sessionsDelete, sessionsList, tokenRoutes, tokensCreate, tokensDelete, tokensList,
+	totpDisable, totpEnable, totpEnroll, totpGet, totpQrcode, userChangePassword, userTimezones, userUpdateEmail,
+} from '../generated'
 import type {UserInfoBody} from '../generated'
 import {API_BASE_URL} from '../http'
 import {fetchAllPages} from '../pagination'
@@ -10,6 +13,9 @@ export const settingsKeys = {
 	schema: ['settings', 'schema'] as const,
 	timezones: ['settings', 'timezones'] as const,
 	sessions: ['settings', 'sessions'] as const,
+	tokens: ['settings', 'tokens'] as const,
+	routes: ['settings', 'token-routes'] as const,
+	totp: ['settings', 'totp'] as const,
 }
 
 // The server describes its own settings; reading that description is what keeps this page
@@ -115,3 +121,85 @@ export const deleteSessionMutationOptions = () => mutationOptions({
 
 export const useSessions = () => useQuery(sessionsQuery())
 export const useDeleteSession = () => useMutation(deleteSessionMutationOptions())
+
+// --- API tokens ----------------------------------------------------------------------------------
+
+export const tokensQuery = () => queryOptions({
+	queryKey: settingsKeys.tokens,
+	queryFn: () => fetchAllPages(async page => (await tokensList({query: {page}})).data),
+})
+
+// {group: {permission: route}}: what a token may be allowed to do.
+export const tokenRoutesQuery = () => queryOptions({
+	queryKey: settingsKeys.routes,
+	queryFn: async () => (await tokenRoutes()).data,
+	staleTime: 60 * 60_000,
+})
+
+export interface CreateTokenInput {
+	title: string
+	expiresAt: string
+	permissions: Record<string, string[]>
+}
+
+export const createTokenMutationOptions = () => mutationOptions({
+	mutationFn: async (input: CreateTokenInput) =>
+		(await tokensCreate({body: {title: input.title, expires_at: input.expiresAt, permissions: input.permissions}})).data,
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: settingsKeys.tokens}),
+})
+
+export const deleteTokenMutationOptions = () => mutationOptions({
+	mutationFn: async (id: number) => {
+		await tokensDelete({path: {id}})
+	},
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: settingsKeys.tokens}),
+})
+
+export const useTokens = () => useQuery(tokensQuery())
+export const useTokenRoutes = () => useQuery(tokenRoutesQuery())
+export const useCreateToken = () => useMutation(createTokenMutationOptions())
+export const useDeleteToken = () => useMutation(deleteTokenMutationOptions())
+
+// --- two-factor authentication -------------------------------------------------------------------
+
+// Not enrolled answers with an error, which here just means "off".
+export const totpQuery = () => queryOptions({
+	queryKey: settingsKeys.totp,
+	queryFn: async () => {
+		const res = await totpGet({throwOnError: false})
+		return res.data ?? null
+	},
+})
+
+export const enrollTotpMutationOptions = () => mutationOptions({
+	mutationFn: async (password: string) => (await totpEnroll({body: {password}})).data,
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: settingsKeys.totp}),
+})
+
+export const enableTotpMutationOptions = () => mutationOptions({
+	mutationFn: async (input: {passcode: string, password: string}) => {
+		await totpEnable({body: input})
+	},
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: settingsKeys.totp}),
+})
+
+export const disableTotpMutationOptions = () => mutationOptions({
+	mutationFn: async (input: {password: string, totp_passcode: string}) => {
+		await totpDisable({body: input})
+	},
+	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: settingsKeys.totp}),
+})
+
+// The QR code is an image behind the login, so it is fetched and shown from an object URL.
+export const totpQrcodeQuery = (enabled: () => boolean) => queryOptions({
+	queryKey: [...settingsKeys.totp, 'qrcode'] as const,
+	queryFn: async () => URL.createObjectURL((await totpQrcode({parseAs: 'blob'})).data as Blob),
+	enabled,
+	staleTime: Infinity,
+	gcTime: 0,
+})
+
+export const useTotp = () => useQuery(totpQuery())
+export const useEnrollTotp = () => useMutation(enrollTotpMutationOptions())
+export const useEnableTotp = () => useMutation(enableTotpMutationOptions())
+export const useDisableTotp = () => useMutation(disableTotpMutationOptions())
