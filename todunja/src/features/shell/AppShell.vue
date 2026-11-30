@@ -109,7 +109,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 /* Tablet: narrower sidebar; the detail panel becomes an overlay (see TaskDetail). */
 @media (max-width: 1099px) {
-	.shell { --sidebar-width: 240px; }
+	.shell { --sidebar-width: 208px; }
 	.shell.withDetail { grid-template-columns: var(--sidebar-width) 1fr; }
 	.shell.withDetail.collapsed { grid-template-columns: 1fr; }
 	.backdrop { display: block; position: fixed; inset: 0; background: rgb(0 0 0 / 0.25); z-index: 40; }
