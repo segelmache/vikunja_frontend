@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {useCurrentUser} from '@/api/queries/user'
 import {useSignOut} from './useSignOut'
+import SearchBox from './SearchBox.vue'
 import ArchivedProjects from './ArchivedProjects.vue'
 import LabelNav from './LabelNav.vue'
 import ProjectNav from './ProjectNav.vue'
@@ -12,6 +13,7 @@ const {signOut} = useSignOut()
 <template>
 	<section>
 		<h1>Durchsuchen</h1>
+		<SearchBox />
 		<ProjectNav />
 		<LabelNav />
 		<ArchivedProjects />

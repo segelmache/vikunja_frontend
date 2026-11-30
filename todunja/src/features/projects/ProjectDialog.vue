@@ -5,6 +5,7 @@ import type {Project} from '@/api/generated'
 import {useCreateProject, useDeleteProject, useProjects, useRestoreProject, useUpdateProject} from '@/api/queries/projects'
 import {useCurrentUser} from '@/api/queries/user'
 import {buildProjectTree, descendantIds, flattenTree} from '@/domain/projectTree'
+import ColorSwatches from '@/ui/ColorSwatches.vue'
 import Icon from '@/ui/Icon.vue'
 import Sheet from '@/ui/Sheet.vue'
 import {showToast} from '@/ui/toast'
@@ -12,8 +13,6 @@ import {showToast} from '@/ui/toast'
 // Creates a project, or edits `project` when given.
 const props = defineProps<{open: boolean, project?: Project, parentId?: number}>()
 const emit = defineEmits<{close: []}>()
-
-const COLORS = ['e8453c', 'f5841f', 'e7b416', '7bc86c', '2ca4a0', '4a90e2', '7b61ff', 'd1478b', '8c8c8c']
 
 const router = useRouter()
 const {data: projects} = useProjects()
@@ -123,31 +122,7 @@ function remove() {
 				</label>
 				<div>
 					<span class="lbl">Farbe</span>
-					<div
-						class="swatches"
-						role="radiogroup"
-						aria-label="Farbe"
-					>
-						<button
-							type="button"
-							class="swatch none"
-							role="radio"
-							:aria-checked="!color"
-							aria-label="Keine Farbe"
-							@click="color = ''"
-						/>
-						<button
-							v-for="c in COLORS"
-							:key="c"
-							type="button"
-							class="swatch"
-							role="radio"
-							:aria-checked="color === c"
-							:aria-label="`Farbe #${c}`"
-							:style="{background: `#${c}`}"
-							@click="color = c"
-						/>
-					</div>
+					<ColorSwatches v-model="color" />
 				</div>
 				<label v-if="!isInbox">
 					<span>Übergeordnetes Projekt</span>
@@ -226,10 +201,6 @@ label span, .lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing
 input:not([type=checkbox]), select { border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.6rem; background: var(--bg); color: var(--text); font: inherit; width: 100%; }
 label.check { display: flex; align-items: center; gap: 0.6rem; }
 label.check span { font-size: 0.95rem; text-transform: none; letter-spacing: 0; color: inherit; }
-.swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
-.swatch { width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
-.swatch[aria-checked=true] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
-.swatch.none { background: transparent; border: 2px dashed var(--border); }
 .danger-zone { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; border-top: 1px solid var(--border); padding-top: 0.8rem; }
 .danger-zone p { flex-basis: 100%; margin: 0; color: var(--text-muted); font-size: 0.85rem; }
 .danger-zone button { background: none; border: 0; padding: 0.3rem 0; cursor: pointer; font: inherit; color: var(--text-muted); }

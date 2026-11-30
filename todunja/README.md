@@ -96,3 +96,9 @@ adds new ones, and can unlink them (the task itself stays).
 favourite toggle and an edit dialog with archive and delete (trash, with undo). Archived projects
 are restored from the "Archiv" list in Durchsuchen. Projects are updated with PUT (the full project
 is sent), because `PATCH /projects/{id}` only takes JSON Patch. The Inbox cannot be archived or deleted.
+
+## Labels and search
+
+"+" next to "Etiketten" creates a label; the label view has an edit dialog (name, colour, delete;
+duplicate names are refused). "Durchsuchen" has a search box: projects and labels are matched
+client-side, tasks through the API's `q` search (open and done, 30 hits) after a short typing pause.
