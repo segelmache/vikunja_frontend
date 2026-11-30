@@ -76,5 +76,16 @@ Sections are the buckets of a project's Kanban view (only where it is in manual 
 them as headed groups (the default bucket without a heading); "Anzeige" switches a project to a
 board. Tasks are dragged between sections/columns (Sortable; a short press on touch screens),
 moved from the task detail, or created directly in a section. Moving a task into the view's done
-bucket completes it, and out of it reopens it. Tasks are ordered by the chosen sort inside a
-section, not by hand, and sections cannot be reordered yet.
+bucket completes it, and out of it reopens it. Sections move up or down from their menu (the
+default section stays first, the done section last).
+
+## Order and subtasks
+
+Projects default to the sort "Manuell": project tasks are loaded through the project's list view so
+each carries its `position`, and dragging a task within a list stores a new position between its
+new neighbours (`/tasks/{id}/position`). New tasks go to the end. The other sorts ignore positions,
+and boards are not reorderable by hand yet.
+
+Subtasks use Vikunja's `subtask`/`parenttask` relations. Lists indent a subtask under its parent
+when both are in the same list, and show done/total on the parent. The detail panel lists subtasks,
+adds new ones, and can unlink them (the task itself stays).

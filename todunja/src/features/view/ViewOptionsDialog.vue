@@ -5,7 +5,7 @@ import {
 	GROUPS,
 	LAYOUTS,
 	ORDER_LABELS,
-	SORTS,
+	sortsFor,
 	type DateFilter,
 	type GroupBy,
 	type Layout,
@@ -24,7 +24,7 @@ const {options, customized, update, reset} = useViewOptions(() => props.viewKey)
 const groups = computed(() => GROUPS.filter(g => g !== 'section' || props.hasSections))
 const LAYOUT_LABELS: Record<Layout, string> = {list: 'Liste', board: 'Board'}
 const GROUP_LABELS: Record<GroupBy, string> = {date: 'Datum', section: 'Abschnitt', none: 'Keine', priority: 'Priorität', project: 'Projekt', label: 'Etikett'}
-const SORT_LABELS: Record<SortBy, string> = {date: 'Datum', priority: 'Priorität', name: 'Name', created: 'Erstellt'}
+const SORT_LABELS: Record<SortBy, string> = {date: 'Datum', priority: 'Priorität', name: 'Name', created: 'Erstellt', manual: 'Manuell'}
 const DATE_LABELS: Record<DateFilter, string> = {all: 'Alle', overdue: 'Überfällig', today: 'Heute', week: 'Nächste 7 Tage', none: 'Ohne Datum'}
 const PRIORITY_FILTERS = [
 	{value: 'all', label: 'Alle'},
@@ -119,13 +119,16 @@ const num = (v: string) => v === 'all' ? 'all' : Number(v)
 						@change="update({sortBy: ($event.target as HTMLSelectElement).value as SortBy})"
 					>
 						<option
-							v-for="s in SORTS"
+							v-for="s in sortsFor(viewKey)"
 							:key="s"
 							:value="s"
 						>{{ SORT_LABELS[s] }}</option>
 					</select>
 				</label>
-				<label class="row">
+				<label
+					v-if="options.sortBy !== 'manual'"
+					class="row"
+				>
 					<span class="name">Reihenfolge</span>
 					<select
 						:value="options.order"

@@ -12,8 +12,10 @@ defineProps<{
 	projectId: number
 	// The default section has no heading in a list (like tasks without a section elsewhere).
 	hideHeader?: boolean
+	canMoveUp?: boolean
+	canMoveDown?: boolean
 }>()
-const emit = defineEmits<{drop: [taskId: number, sectionId: number], rename: [title: string], remove: []}>()
+const emit = defineEmits<{drop: [taskId: number, sectionId: number], rename: [title: string], remove: [], move: [direction: 'up' | 'down']}>()
 
 const adding = ref(false)
 </script>
@@ -24,8 +26,11 @@ const adding = ref(false)
 			v-if="!hideHeader"
 			:section="section"
 			:count="tasks.length"
+			:canMoveUp="canMoveUp"
+			:canMoveDown="canMoveDown"
 			@rename="emit('rename', $event)"
 			@remove="emit('remove')"
+			@move="emit('move', $event)"
 		/>
 		<SectionList
 			:sectionId="section.id"

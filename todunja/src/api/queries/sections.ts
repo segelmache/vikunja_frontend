@@ -1,21 +1,14 @@
 import {computed} from 'vue'
 import {mutationOptions, queryOptions, useMutation, useQuery} from '@tanstack/vue-query'
-import {bucketsCreate, bucketsDelete, bucketsList, bucketsUpdate, projectViewsList, taskBucketUpdate} from '../generated'
+import {bucketsCreate, bucketsDelete, bucketsList, bucketsUpdate, taskBucketUpdate} from '../generated'
 import type {Bucket, ProjectView, Task} from '../generated'
 import {fetchAllPages} from '../pagination'
 import {toSections, type Section} from '@/domain/sections'
 import {taskKeys} from './tasks'
 
-export const sectionKeys = {
-	views: (projectId: number) => ['project-views', projectId] as const,
-	buckets: (projectId: number, viewId: number) => ['buckets', projectId, viewId] as const,
-}
+import {projectViewsQuery, sectionKeys} from './projectViews'
 
-export const projectViewsQuery = (projectId: number) => queryOptions({
-	queryKey: sectionKeys.views(projectId),
-	queryFn: () => fetchAllPages(async page => (await projectViewsList({path: {project: projectId}, query: {page}})).data),
-	staleTime: 5 * 60_000,
-})
+export {projectViewsQuery, sectionKeys}
 
 export const bucketsQuery = (projectId: number, viewId: number) => queryOptions({
 	queryKey: sectionKeys.buckets(projectId, viewId),
@@ -77,6 +70,25 @@ export const renameSectionMutationOptions = () => mutationOptions({
 		client.invalidateQueries({queryKey: sectionKeys.buckets(projectId, viewId)}),
 })
 
+export const moveSectionMutationOptions = () => mutationOptions({
+	mutationFn: async ({projectId, viewId, bucket, position}: SectionTarget & {bucket: Bucket, position: number}) =>
+		(await bucketsUpdate({path: {project: projectId, view: viewId, bucket: bucket.id!}, body: {...bucket, position}})).data,
+	onMutate: async ({projectId, viewId, bucket, position}, {client}) => {
+		await client.cancelQueries({queryKey: sectionKeys.buckets(projectId, viewId)})
+		const previous = client.getQueryData<Bucket[]>(sectionKeys.buckets(projectId, viewId))
+		client.setQueryData<Bucket[]>(sectionKeys.buckets(projectId, viewId), current =>
+			current?.map(b => b.id === bucket.id ? {...b, position} : b))
+		return {previous}
+	},
+	onError: (_err, {projectId, viewId}, result, {client}) => {
+		if (result?.previous) {
+			client.setQueryData(sectionKeys.buckets(projectId, viewId), result.previous)
+		}
+	},
+	onSettled: (_data, _err, {projectId, viewId}, _result, {client}) =>
+		client.invalidateQueries({queryKey: sectionKeys.buckets(projectId, viewId)}),
+})
+
 export const deleteSectionMutationOptions = () => mutationOptions({
 	// The server moves the section's tasks into the default section.
 	mutationFn: async ({projectId, viewId, bucketId}: SectionTarget & {bucketId: number}) => {
@@ -122,5 +134,6 @@ export const moveTaskMutationOptions = () => mutationOptions({
 
 export const useCreateSection = () => useMutation(createSectionMutationOptions())
 export const useRenameSection = () => useMutation(renameSectionMutationOptions())
+export const useMoveSection = () => useMutation(moveSectionMutationOptions())
 export const useDeleteSection = () => useMutation(deleteSectionMutationOptions())
 export const useMoveTask = () => useMutation(moveTaskMutationOptions())

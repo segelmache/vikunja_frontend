@@ -9,17 +9,20 @@ import {
 	labelsCreate,
 	patchTasksRead,
 	projectTasksList,
+	projectViewTasksList,
 	taskLabelsCreate,
 	taskLabelsDelete,
 	tasksCreate,
 	tasksDelete,
 	tasksList,
+	tasksPositionUpdate,
 	tasksRead,
 	tasksRestore,
 } from '../generated'
-import type {Label, Task, TaskWritable} from '../generated'
+import type {Label, ProjectViewTasksListData, Task, TaskWritable} from '../generated'
 import {fetchAllPages} from '../pagination'
 import {labelKeys} from './labels'
+import {projectViewsQuery} from './projectViews'
 import {addDays, completedSince, NO_DATE, openOrRecentlyDone, startOfDay, todayFilter} from '@/domain/dates'
 import type {QuickAddResult} from '@/domain/quickAdd/resolve'
 
@@ -35,12 +38,21 @@ export const taskKeys = {
 
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
+// Loaded through the project's list view, where every task carries its hand-set `position`.
 export const projectTasksQuery = (projectId: number, withDone = false) => queryOptions({
 	queryKey: taskKeys.project(projectId, withDone),
-	queryFn: () => fetchAllPages(async page => (await projectTasksList({
-		path: {project: projectId},
-		query: {page, filter: withDone ? openOrRecentlyDone(completedSince()) : 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc'], expand: ['comment_count', 'buckets']},
-	})).data),
+	queryFn: async ({client}) => {
+		const query: NonNullable<ProjectViewTasksListData['query']> = {filter: withDone ? openOrRecentlyDone(completedSince()) : 'done = false', filter_timezone: timezone(), sort_by: ['id'], order_by: ['asc'], expand: ['comment_count', 'buckets']}
+		const views = await client.ensureQueryData(projectViewsQuery(projectId))
+		const listView = views.find(v => v.view_kind === 'list')
+		if (!listView) {
+			return fetchAllPages(async page => (await projectTasksList({path: {project: projectId}, query: {page, ...query}})).data)
+		}
+		return fetchAllPages(async page => (await projectViewTasksList({
+			path: {project: projectId, view: listView.id!},
+			query: {page, ...query},
+		})).data)
+	},
 })
 
 export const todayTasksQuery = (withDone = false) => queryOptions({
@@ -226,6 +238,21 @@ function ensureLabel(title: string, known: Label[]): Promise<Label> {
 	return pending
 }
 
+// Vikunja puts new tasks first; like Todoist, a new task goes to the end of the manual order.
+async function moveToEnd(client: QueryClient, projectId: number, task: Task): Promise<void> {
+	try {
+		const listView = (await client.ensureQueryData(projectViewsQuery(projectId))).find(v => v.view_kind === 'list')
+		if (!listView) {
+			return
+		}
+		const known = client.getQueryData<Task[]>(taskKeys.project(projectId)) ?? []
+		const last = Math.max(0, ...known.map(t => t.position ?? 0))
+		await tasksPositionUpdate({path: {task: task.id!}, body: {position: last + 65536, project_view_id: listView.id}})
+	} catch {
+		// The task exists either way; it just stays where Vikunja put it.
+	}
+}
+
 // Creates the task, then resolves labels (creating unknown ones) and attaches them.
 export const createTaskMutationOptions = () => mutationOptions({
 	// Quick adds run one after another: later ones can reuse labels the earlier ones created.
@@ -240,6 +267,7 @@ export const createTaskMutationOptions = () => mutationOptions({
 			...(result.repeat ?? {}),
 		}
 		const task = (await tasksCreate({path: {project: result.projectId}, body})).data
+		await moveToEnd(client, result.projectId, task)
 		const attached: Label[] = []
 		for (const title of result.labels) {
 			const label = await ensureLabel(title, labels)

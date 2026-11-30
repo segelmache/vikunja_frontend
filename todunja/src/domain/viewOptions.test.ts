@@ -9,7 +9,7 @@ const base = (key = 'inbox'): ViewOptions => defaultsFor(key)
 
 describe('defaultsFor / resolveOptions', () => {
 	it('shows projects by section and everything else by date', () => {
-		expect(defaultsFor('project:3')).toMatchObject({groupBy: 'section', sortBy: 'created', layout: 'list'})
+		expect(defaultsFor('project:3')).toMatchObject({groupBy: 'section', sortBy: 'manual', layout: 'list'})
 		expect(defaultsFor('inbox')).toMatchObject({groupBy: 'date', sortBy: 'date'})
 		expect(defaultsFor('label:2').groupBy).toBe('date')
 	})
@@ -116,5 +116,14 @@ describe('groupTasks', () => {
 
 	it('groups by first label with unlabelled tasks last', () => {
 		expect(groupTasks(tasks, 'label', {projects}).map(s => s.title)).toEqual(['büro', 'zuhause', 'Ohne Etikett'])
+	})
+})
+
+describe('manual order', () => {
+	it('sorts by position, completed tasks last', () => {
+		const list = [
+			{id: 1, position: 300}, {id: 2, position: 100}, {id: 3, position: 200, done: true}, {id: 4, position: 150},
+		] as Task[]
+		expect(sortTasksBy(list, {sortBy: 'manual', order: 'asc'}).map(t => t.id)).toEqual([2, 4, 1, 3])
 	})
 })

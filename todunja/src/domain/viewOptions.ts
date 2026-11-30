@@ -4,7 +4,8 @@ import {toUiPriority, type UiPriority} from './priority'
 
 export type GroupBy = 'date' | 'none' | 'section' | 'priority' | 'project' | 'label'
 export type Layout = 'list' | 'board'
-export type SortBy = 'date' | 'priority' | 'name' | 'created'
+// "manual" is the order set by dragging; only project views have one.
+export type SortBy = 'date' | 'priority' | 'name' | 'created' | 'manual'
 export type DateFilter = 'all' | 'overdue' | 'today' | 'week' | 'none'
 
 export interface ViewOptions {
@@ -24,7 +25,8 @@ export const LAYOUTS: Layout[] = ['list', 'board']
 
 // Inbox and projects are projects; Today and labels span several.
 export const isProjectView = (viewKey: string): boolean => viewKey === 'inbox' || viewKey.startsWith('project:')
-export const SORTS: SortBy[] = ['date', 'priority', 'name', 'created']
+export const SORTS: SortBy[] = ['date', 'priority', 'name', 'created', 'manual']
+export const sortsFor = (viewKey: string): SortBy[] => SORTS.filter(s => s !== 'manual' || isProjectView(viewKey))
 export const DATE_FILTERS: DateFilter[] = ['all', 'overdue', 'today', 'week', 'none']
 
 // Project lists show their sections in creation order; everything else is by day.
@@ -35,7 +37,7 @@ export function defaultsFor(viewKey: string): ViewOptions {
 		layout: 'list',
 		showCompleted: false,
 		groupBy: isProject ? 'section' : 'date',
-		sortBy: isProject ? 'created' : 'date',
+		sortBy: isProject ? 'manual' : 'date',
 		order: 'asc',
 		dateFilter: 'all',
 		priorityFilter: 'all',
@@ -53,7 +55,7 @@ export function resolveOptions(viewKey: string, stored: unknown): ViewOptions {
 		layout: pick(s.layout, LAYOUTS, d.layout),
 		showCompleted: typeof s.showCompleted === 'boolean' ? s.showCompleted : d.showCompleted,
 		groupBy: pick(s.groupBy, GROUPS, d.groupBy),
-		sortBy: pick(s.sortBy, SORTS, d.sortBy),
+		sortBy: pick(s.sortBy, sortsFor(viewKey), d.sortBy),
 		order: pick(s.order, ['asc', 'desc'] as const, d.order),
 		dateFilter: pick(s.dateFilter, DATE_FILTERS, d.dateFilter),
 		priorityFilter: pick(s.priorityFilter, ['all', 1, 2, 3, 4] as const, d.priorityFilter),
@@ -114,6 +116,8 @@ export function sortTasksBy(tasks: Task[], options: Pick<ViewOptions, 'sortBy' |
 				return (a.title ?? '').localeCompare(b.title ?? '', 'de', {sensitivity: 'base'}) * dir || byId(a, b)
 			case 'created':
 				return byId(a, b) * dir
+			case 'manual':
+				return (a.position ?? 0) - (b.position ?? 0) || byId(a, b)
 		}
 	})
 }
@@ -178,4 +182,5 @@ export const ORDER_LABELS: Record<SortBy, {asc: string, desc: string}> = {
 	priority: {asc: 'Wichtigste zuerst', desc: 'Unwichtigste zuerst'},
 	name: {asc: 'A bis Z', desc: 'Z bis A'},
 	created: {asc: 'Älteste zuerst', desc: 'Neueste zuerst'},
+	manual: {asc: 'Wie angeordnet', desc: 'Wie angeordnet'},
 }

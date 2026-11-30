@@ -24,9 +24,12 @@ const groups = computed(() => groupBySection(props.tasks, props.sections, props.
 			:tasks="g.tasks"
 			:projectId="projectId"
 			:hideHeader="g.section.isDefault"
+			:canMoveUp="actions.canMoveSection(g.section, 'up')"
+			:canMoveDown="actions.canMoveSection(g.section, 'down')"
 			@drop="actions.dropTask"
 			@rename="actions.renameSection(g.section, $event)"
 			@remove="actions.deleteSection(g.section)"
+			@move="actions.moveSection(g.section, $event)"
 		/>
 		<AddSection @add="actions.addSection" />
 	</div>

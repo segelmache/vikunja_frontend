@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, provide, ref} from 'vue'
+import {reorderKey, useReorderTask} from '@/api/queries/order'
 import {useProjectSections} from '@/api/queries/sections'
 import {useProjectTasks} from '@/api/queries/tasks'
 import QuickAddForm from '@/features/quickadd/QuickAddForm.vue'
 import {startOfDay} from '@/domain/dates'
+import SectionList from '@/features/sections/SectionList.vue'
 import BoardView from '@/features/sections/BoardView.vue'
 import SectionedTasks from '@/features/sections/SectionedTasks.vue'
 import TaskSections from '@/features/view/TaskSections.vue'
@@ -11,7 +13,6 @@ import {useViewOptions} from '@/api/queries/viewOptions'
 import {useTaskView} from '@/features/view/useTaskView'
 import ViewHeader from '@/features/view/ViewHeader.vue'
 import DayGroupedTasks from './DayGroupedTasks.vue'
-import TaskList from './TaskList.vue'
 
 const props = defineProps<{
 	projectId: number
@@ -32,6 +33,11 @@ const {viewId, sections: projectSections, isPending: sectionsPending} = useProje
 const hasSections = computed(() => !!viewId.value && projectSections.value.length > 0)
 const board = computed(() => options.value.layout === 'board' && hasSections.value)
 const grouping = computed(() => options.value.groupBy === 'section' && !hasSections.value ? 'none' : options.value.groupBy)
+
+// Dragging within a list only makes sense while the order is the one set by hand (not on the board).
+const reorder = useReorderTask(() => props.projectId, () => tasks.value)
+const manual = computed(() => options.value.sortBy === 'manual')
+provide(reorderKey, computed(() => manual.value ? reorder : undefined))
 const loading = computed(() => isPending.value || sectionsPending.value)
 </script>
 
@@ -75,10 +81,10 @@ const loading = computed(() => isPending.value || sectionsPending.value)
 				:tasks="visible"
 			/>
 			<template v-else>
-				<TaskList
+				<SectionList
 					v-if="grouping === 'none'"
 					:tasks="visible"
-					:showProject="false"
+					:sectionId="0"
 				/>
 				<TaskSections
 					v-else

@@ -2,8 +2,8 @@
 import {nextTick, ref, useTemplateRef} from 'vue'
 import type {Section} from '@/domain/sections'
 
-const props = defineProps<{section: Section, count: number}>()
-const emit = defineEmits<{rename: [title: string], remove: []}>()
+const props = defineProps<{section: Section, count: number, canMoveUp?: boolean, canMoveDown?: boolean}>()
+const emit = defineEmits<{rename: [title: string], remove: [], move: [direction: 'up' | 'down']}>()
 
 const menu = ref(false)
 const confirming = ref(false)
@@ -70,6 +70,20 @@ function closeMenu() {
 						@click="startRename"
 					>
 						Umbenennen
+					</button>
+					<button
+						v-if="canMoveUp"
+						role="menuitem"
+						@click="emit('move', 'up'); closeMenu()"
+					>
+						Nach oben
+					</button>
+					<button
+						v-if="canMoveDown"
+						role="menuitem"
+						@click="emit('move', 'down'); closeMenu()"
+					>
+						Nach unten
 					</button>
 					<button
 						v-if="!section.isDefault && !section.isDone"

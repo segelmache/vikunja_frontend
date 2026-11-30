@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import type {Task} from '@/api/generated'
-import {bucketIdOf, groupBySection, toSections} from './sections'
+import {bucketIdOf, groupBySection, positionAfterMove, toSections, type Section} from './sections'
 
 const view = {default_bucket_id: 10, done_bucket_id: 12}
 const buckets = [
@@ -42,5 +42,25 @@ describe('groupBySection', () => {
 
 	it('returns empty groups for sections without tasks', () => {
 		expect(groupBySection([], sections, 16).every(g => g.tasks.length === 0)).toBe(true)
+	})
+})
+
+describe('positionAfterMove', () => {
+	const mk = (id: number, position: number, extra: Partial<Section> = {}): Section => ({id, title: `s${id}`, position, isDefault: false, isDone: false, ...extra})
+	const list = [mk(1, 10, {isDefault: true}), mk(2, 20), mk(3, 30), mk(4, 40, {isDone: true})]
+
+	it('moves between the neighbours on the far side', () => {
+		const four = [list[0], mk(2, 20), mk(3, 30), mk(5, 36), list[3]]
+		expect(positionAfterMove(four, four[2], 'up')).toBe(15)
+		expect(positionAfterMove(four, four[1], 'down')).toBe(33)
+	})
+
+	it('never passes the default or done section', () => {
+		expect(positionAfterMove(list, list[1], 'up')).toBeNull()
+		expect(positionAfterMove(list, list[2], 'down')).toBeNull()
+		expect(positionAfterMove(list, list[0], 'down')).toBeNull()
+		// Moving to the end ignores the done section's own position.
+		expect(positionAfterMove([list[0], mk(2, 20), mk(3, 30), list[3]], list[1], 'down')).toBe(30 + 65536)
+		expect(positionAfterMove(list, list[3], 'up')).toBeNull()
 	})
 })

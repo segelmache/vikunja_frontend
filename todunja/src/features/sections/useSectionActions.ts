@@ -1,6 +1,6 @@
 import type {Task} from '@/api/generated'
-import {useCreateSection, useDeleteSection, useMoveTask, useRenameSection} from '@/api/queries/sections'
-import {bucketIdOf, type Section} from '@/domain/sections'
+import {useCreateSection, useDeleteSection, useMoveSection, useMoveTask, useRenameSection} from '@/api/queries/sections'
+import {bucketIdOf, positionAfterMove, type Section} from '@/domain/sections'
 import {showToast} from '@/ui/toast'
 
 export interface SectionContext {
@@ -15,6 +15,7 @@ export function useSectionActions(ctx: () => SectionContext) {
 	const rename = useRenameSection()
 	const remove = useDeleteSection()
 	const move = useMoveTask()
+	const moveSectionMutation = useMoveSection()
 
 	function moveTask(task: Task, toSectionId: number) {
 		const {projectId, viewId, sections} = ctx()
@@ -59,6 +60,18 @@ export function useSectionActions(ctx: () => SectionContext) {
 		}
 	}
 
+	function canMoveSection(section: Section, direction: 'up' | 'down'): boolean {
+		return positionAfterMove(ctx().sections, section, direction) !== null
+	}
+
+	function moveSection(section: Section, direction: 'up' | 'down') {
+		const {projectId, viewId, sections} = ctx()
+		const position = positionAfterMove(sections, section, direction)
+		if (viewId && position !== null) {
+			moveSectionMutation.mutate({projectId, viewId, bucket: {id: section.id, title: section.title, position: section.position}, position})
+		}
+	}
+
 	function deleteSection(section: Section) {
 		const {projectId, viewId} = ctx()
 		if (viewId) {
@@ -68,5 +81,5 @@ export function useSectionActions(ctx: () => SectionContext) {
 		}
 	}
 
-	return {moveTask, dropTask, addSection, renameSection, deleteSection}
+	return {moveTask, dropTask, addSection, renameSection, deleteSection, moveSection, canMoveSection}
 }
