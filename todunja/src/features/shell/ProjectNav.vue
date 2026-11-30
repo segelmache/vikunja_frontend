@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, provide, ref} from 'vue'
 import {useProjects, useUpdateProject} from '@/api/queries/projects'
+import {useCurrentUser} from '@/api/queries/user'
 import {planProjectMove} from '@/domain/projectMove'
 import {buildProjectTree, favoriteProjects} from '@/domain/projectTree'
 import ProjectDialog from '@/features/projects/ProjectDialog.vue'
@@ -11,7 +12,9 @@ import ProjectNavItem from './ProjectNavItem.vue'
 
 const {data: projects, isPending} = useProjects()
 
-const tree = computed(() => buildProjectTree((projects.value ?? []).filter(p => !p.is_archived)))
+const {data: user} = useCurrentUser()
+// The Inbox has its own entry at the top; it is not listed again among the projects.
+const tree = computed(() => buildProjectTree((projects.value ?? []).filter(p => !p.is_archived && p.id !== user.value?.settings?.default_project_id)))
 const update = useUpdateProject()
 
 // Dragging a project reorders it and, dropped into another project's list, makes it a child.

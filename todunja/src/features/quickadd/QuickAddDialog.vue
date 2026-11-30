@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import {useTemplateRef, watch} from 'vue'
+import {computed, useTemplateRef, watch} from 'vue'
+import {useRoute} from 'vue-router'
 import {quickAddOpen} from './state'
 import QuickAddForm from './QuickAddForm.vue'
 import {useKeyboardInset} from './useKeyboardInset'
+
+// Opened from a project, a new task belongs to that project; elsewhere it goes to the Inbox.
+const route = useRoute()
+const projectId = computed(() => route.name === 'project' ? Number(route.params.id) || undefined : undefined)
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 useKeyboardInset(dialog)
@@ -27,6 +32,7 @@ watch(quickAddOpen, open => {
 		<QuickAddForm
 			v-if="quickAddOpen"
 			autofocus
+			:projectId="projectId"
 			@created="quickAddOpen = false"
 			@cancel="quickAddOpen = false"
 		/>

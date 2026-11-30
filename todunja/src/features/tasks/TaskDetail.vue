@@ -145,7 +145,7 @@ function onDelete() {
 				class="project"
 			># {{ projectTitle }}</span>
 			<button
-				class="icon"
+				class="closer"
 				:aria-label="$t('common.close')"
 				@click="emit('close')"
 			>
@@ -267,7 +267,7 @@ function onDelete() {
 							{{ sub.title }}
 						</button>
 						<button
-							class="icon unlink"
+							class="unlink"
 							:aria-label="$t('detail.unlink')"
 							:title="$t('detail.unlink')"
 							@click="unlinkSubtask.mutate({parentId: task.id!, childId: sub.id!})"
@@ -381,7 +381,7 @@ function onDelete() {
 .grab { display: none; }
 header { display: flex; justify-content: space-between; align-items: center; min-height: 2rem; }
 .project { color: var(--text-muted); font-size: 0.85rem; }
-.icon { margin-left: auto; background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 1rem; padding: 0.3rem; }
+.closer { margin-left: auto; background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 1rem; padding: 0.3rem; }
 .content { display: grid; gap: 1.2rem; }
 .row { display: flex; gap: 0.7rem; align-items: center; }
 .title { flex: 1; font-size: 1.15rem; font-weight: 600; border: 1px solid transparent; border-radius: 6px; padding: 0.25rem 0.4rem; background: transparent; }
@@ -396,7 +396,7 @@ header { display: flex; justify-content: space-between; align-items: center; min
 .subs li { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
 .subs li.done .sub-title { text-decoration: line-through; color: var(--text-muted); }
 .sub-title { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
-.unlink { margin-left: 0; font-size: 0.8rem; opacity: 0.6; }
+.unlink { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0.3rem; font-size: 0.8rem; opacity: 0.6; }
 h3 { margin: 0 0 0.4rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
 .prios { display: flex; gap: 0.4rem; }
 .prio { border: 2px solid var(--prio); background: transparent; border-radius: 6px; padding: 0.15rem 0.6rem; cursor: pointer; font-weight: 600; color: var(--prio); }

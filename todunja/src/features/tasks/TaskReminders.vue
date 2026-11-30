@@ -57,12 +57,15 @@ function addAbsolute() {
 			</button>
 		</div>
 		<form @submit.prevent="addAbsolute">
-			<input
-				v-model="when"
-				type="datetime-local"
-				:aria-label="$t('reminder.at')"
-				@change="addAbsolute"
-			>
+			<label class="at">
+				<span>{{ $t('reminder.at') }}</span>
+				<input
+					v-model="when"
+					type="datetime-local"
+					:aria-label="$t('reminder.at')"
+					@change="addAbsolute"
+				>
+			</label>
 		</form>
 	</section>
 </template>
@@ -75,5 +78,7 @@ h3 { margin: 0 0 0.4rem; font-size: 0.72rem; text-transform: uppercase; letter-s
 .presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
 .presets button { background: none; border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.8rem; color: var(--text-muted); }
 .presets button:hover { color: var(--accent); border-color: var(--accent); }
+label.at { display: grid; gap: 0.25rem; }
+label.at span { font-size: 0.8rem; color: var(--text-muted); }
 input { border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--bg); color: var(--text); font: inherit; width: 100%; }
 </style>
