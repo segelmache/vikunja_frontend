@@ -19,6 +19,20 @@ pnpm typecheck && pnpm test
 
 ## Deploy
 
+### Docker (same origin, recommended)
+
+```bash
+docker build -t todunja todunja/
+docker run -p 8080:80 -e VIKUNJA_UPSTREAM=http://vikunja:3456 todunja
+```
+
+The image is nginx serving the build and proxying `/api/` to `VIKUNJA_UPSTREAM`
+(default `http://vikunja:3456`). `deploy/docker-compose.example.yml` runs it next to Vikunja; set
+Vikunja's `VIKUNJA_SERVICE_PUBLICURL` to the address people use for Todunja. Put TLS in front
+(reverse proxy of your choice): the PWA install and the service worker need HTTPS outside localhost.
+
+### Without Docker
+
 Serve `dist/` and proxy `/api/` to Vikunja on the same origin: see `deploy/nginx.conf`.
 For a separate origin set `VITE_API_URL` at build time and add the origin to
 `cors.origins` in Vikunja's config.

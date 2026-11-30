@@ -1,0 +1,29 @@
+# Vikunja plus Todunja on one origin: open http://<host>:8080 (Todunja) — the API is proxied by nginx.
+# Vikunja's own UI stays available on its own port if you publish it.
+services:
+  vikunja:
+    image: vikunja/vikunja:latest
+    environment:
+      # The public address people use to reach Todunja (cookies and links use it).
+      VIKUNJA_SERVICE_PUBLICURL: http://localhost:8080/
+      VIKUNJA_DATABASE_TYPE: sqlite
+      VIKUNJA_DATABASE_PATH: /db/vikunja.db
+      VIKUNJA_SERVICE_SECRET: change-me
+    volumes:
+      - vikunja-files:/app/vikunja/files
+      - vikunja-db:/db
+    restart: unless-stopped
+
+  todunja:
+    build: ..
+    environment:
+      VIKUNJA_UPSTREAM: http://vikunja:3456
+    ports:
+      - "8080:80"
+    depends_on:
+      - vikunja
+    restart: unless-stopped
+
+volumes:
+  vikunja-files:
+  vikunja-db:
