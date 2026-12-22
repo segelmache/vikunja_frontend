@@ -411,6 +411,7 @@ export const de = {
 		title: 'Einstellungen',
 		back: 'Zurück',
 		navLabel: 'Einstellungsbereiche',
+		openNative: 'Original-Vikunja öffnen',
 		saved: 'Gespeichert',
 		saveFailed: 'Speichern fehlgeschlagen',
 		none: 'Keine',

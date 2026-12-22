@@ -5,6 +5,7 @@ import {
 	userExportDownload, userExportRequest, userExportStatus, userGetAvatarProvider, userSetAvatarProvider,
 	userWebhooksCreate, userWebhooksDelete, userWebhooksEvents, userWebhooksList,
 } from '../generated'
+import {parseNativeUrl} from '@/domain/nativeUrl'
 import {fetchAllPages} from '../pagination'
 import {avatarKeys} from './avatar'
 import {userKeys} from './user'
@@ -18,6 +19,7 @@ export const accountKeys = {
 	bots: ['settings', 'bots'] as const,
 	identities: ['settings', 'identities'] as const,
 	instance: ['settings', 'instance'] as const,
+	nativeUrl: ['settings', 'native-url'] as const,
 }
 
 // --- CalDAV tokens -------------------------------------------------------------------------------
@@ -213,6 +215,16 @@ export const instanceQuery = () => queryOptions({
 	staleTime: 60 * 60_000,
 })
 
+// Served by Todunja's nginx, not by Vikunja. Hosts without it answer with the app's HTML, which means "not set".
+export const nativeUrlQuery = () => queryOptions({
+	queryKey: accountKeys.nativeUrl,
+	queryFn: async () => {
+		const response = await fetch('/todunja-config.json')
+		return parseNativeUrl(response.ok ? await response.json().catch(() => null) : null)
+	},
+	staleTime: 60 * 60_000,
+})
+
 export const identitiesQuery = () => queryOptions({
 	queryKey: accountKeys.identities,
 	queryFn: async () => (await userIdentitiesList()).data.items ?? [],
@@ -247,6 +259,7 @@ export const linkIdentityMutationOptions = () => mutationOptions({
 })
 
 export const useInstance = () => useQuery(instanceQuery())
+export const useNativeUrl = () => useQuery(nativeUrlQuery())
 export const useIdentities = () => useQuery(identitiesQuery())
 export const useUnlinkIdentity = () => useMutation(unlinkIdentityMutationOptions())
 export const usePreviewIdentity = () => useMutation(previewIdentityMutationOptions())
