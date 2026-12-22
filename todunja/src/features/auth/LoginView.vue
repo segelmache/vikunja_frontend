@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {t} from '@/i18n'
-import {ref} from 'vue'
+import {nextTick, ref, useTemplateRef} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {useQueryClient} from '@tanstack/vue-query'
 import {login} from '@/api/auth'
@@ -13,6 +13,7 @@ const username = ref('')
 const password = ref('')
 const totp = ref('')
 const needsTotp = ref(false)
+const totpInput = useTemplateRef<HTMLInputElement>('totpInput')
 const busy = ref(false)
 const error = ref('')
 
@@ -29,6 +30,9 @@ async function submit() {
 		if (/totp|passcode/i.test(problem.detail ?? '')) {
 			needsTotp.value = true
 			error.value = totp.value ? t('login.badCode') : ''
+			// Password managers offer the one-time code once its field has focus.
+			await nextTick()
+			totpInput.value?.focus()
 		} else if (problem.status === 412 || problem.status === 401) {
 			error.value = t('login.badCredentials')
 		} else {
@@ -44,14 +48,21 @@ async function submit() {
 	<main class="login">
 		<form
 			class="card"
+			method="post"
+			action="/login"
 			@submit.prevent="submit"
 		>
 			<h1>Todunja</h1>
 			<label>
 				{{ $t('login.username') }}
 				<input
+					id="username"
 					v-model="username"
+					name="username"
+					type="text"
 					autocomplete="username"
+					autocapitalize="none"
+					spellcheck="false"
 					required
 					autofocus
 				>
@@ -59,7 +70,9 @@ async function submit() {
 			<label>
 				{{ $t('login.password') }}
 				<input
+					id="password"
 					v-model="password"
+					name="password"
 					type="password"
 					autocomplete="current-password"
 					required
@@ -68,7 +81,11 @@ async function submit() {
 			<label v-if="needsTotp">
 				{{ $t('login.totp') }}
 				<input
+					id="totp"
+					ref="totpInput"
 					v-model="totp"
+					name="totp"
+					type="text"
 					inputmode="numeric"
 					autocomplete="one-time-code"
 					required
@@ -82,6 +99,7 @@ async function submit() {
 				{{ error }}
 			</p>
 			<button
+				type="submit"
 				class="btn"
 				:disabled="busy"
 			>
