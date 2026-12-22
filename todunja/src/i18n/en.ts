@@ -412,6 +412,7 @@ export const en: Messages = {
 	settings: {
 		title: 'Settings',
 		back: 'Back',
+		openVikunja: 'Open Vikunja',
 		navLabel: 'Settings sections',
 		saved: 'Saved',
 		saveFailed: 'Could not save',

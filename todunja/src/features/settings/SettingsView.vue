@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 import {useRoute} from 'vue-router'
 import {useInstance} from '@/api/queries/account'
+import {useVikunjaWebUrl} from '@/api/queries/runtimeConfig'
 import {useSettingsFields} from '@/api/queries/settings'
 import type {SectionId} from '@/domain/settingsSchema'
 import AccountSection from './AccountSection.vue'
@@ -21,6 +22,7 @@ type PageId = SectionId | 'security' | 'tokens' | 'caldav' | 'webhooks' | 'bots'
 const route = useRoute()
 const {data: schema} = useSettingsFields()
 const {data: instance} = useInstance()
+const {data: vikunjaUrl} = useVikunjaWebUrl()
 
 // Sections that have nothing to show stay out of the menu, so a server without new settings has no "more".
 const pages = computed<PageId[]>(() => {
@@ -56,6 +58,15 @@ const current = computed<PageId>(() => {
 				>
 					{{ $t(`settings.sections.${p}`) }}
 				</RouterLink>
+				<a
+					v-if="vikunjaUrl"
+					:href="vikunjaUrl"
+					class="entry external"
+					target="_blank"
+					rel="noopener"
+				>
+					{{ $t('settings.openVikunja') }} ↗
+				</a>
 			</nav>
 			<div class="panel">
 				<h2>{{ $t(`settings.sections.${current}`) }}</h2>
@@ -85,10 +96,12 @@ h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
 nav { display: flex; flex-direction: column; gap: 0.15rem; position: sticky; top: 1rem; }
 .entry { padding: 0.4rem 0.6rem; border-radius: 6px; color: inherit; text-decoration: none; }
 .entry:hover { background: var(--bg-hover); }
+.entry.external { color: var(--text-muted); margin-top: 0.6rem; }
 .entry.active { background: var(--bg-active); font-weight: 600; }
 @media (max-width: 700px) {
 	.layout { grid-template-columns: 1fr; gap: 1rem; }
 	nav { flex-direction: row; overflow-x: auto; position: static; }
 	.entry { white-space: nowrap; }
+	.entry.external { margin-top: 0; }
 }
 </style>
