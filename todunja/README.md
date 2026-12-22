@@ -31,6 +31,8 @@ The image is nginx serving the build and proxying `/api/` to `VIKUNJA_UPSTREAM`
 Vikunja's `VIKUNJA_SERVICE_PUBLICURL` to the address people use for Todunja. Put TLS in front
 (reverse proxy of your choice): the PWA install and the service worker need HTTPS outside localhost.
 
+Set `VIKUNJA_NATIVE_URL` to the address of Vikunja's own interface to show a link to it in the settings.
+
 ### Without Docker
 
 Serve `dist/` and proxy `/api/` to Vikunja on the same origin: see `deploy/nginx.conf`.

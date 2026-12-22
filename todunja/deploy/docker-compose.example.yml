@@ -18,6 +18,8 @@ services:
     build: ..
     environment:
       VIKUNJA_UPSTREAM: http://vikunja:3456
+      # Optional: address of Vikunja's own UI, linked in Todunja's settings.
+      # VIKUNJA_NATIVE_URL: http://localhost:3456
     ports:
       - "8080:80"
     depends_on:
