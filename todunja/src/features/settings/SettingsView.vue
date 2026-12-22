@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useRoute} from 'vue-router'
-import {useInstance} from '@/api/queries/account'
+import {useInstance, useNativeUrl} from '@/api/queries/account'
 import {useSettingsFields} from '@/api/queries/settings'
 import type {SectionId} from '@/domain/settingsSchema'
+import Icon from '@/ui/Icon.vue'
 import AccountSection from './AccountSection.vue'
 import BotsSection from './BotsSection.vue'
 import CaldavSection from './CaldavSection.vue'
@@ -21,6 +22,7 @@ type PageId = SectionId | 'security' | 'tokens' | 'caldav' | 'webhooks' | 'bots'
 const route = useRoute()
 const {data: schema} = useSettingsFields()
 const {data: instance} = useInstance()
+const {data: nativeUrl} = useNativeUrl()
 
 // Sections that have nothing to show stay out of the menu, so a server without new settings has no "more".
 const pages = computed<PageId[]>(() => {
@@ -56,6 +58,17 @@ const current = computed<PageId>(() => {
 				>
 					{{ $t(`settings.sections.${p}`) }}
 				</RouterLink>
+				<a
+					v-if="nativeUrl"
+					:href="nativeUrl"
+					:title="nativeUrl"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="entry external"
+				>
+					{{ $t('settings.openNative') }}
+					<Icon name="external" />
+				</a>
 			</nav>
 			<div class="panel">
 				<h2>{{ $t(`settings.sections.${current}`) }}</h2>
@@ -84,6 +97,8 @@ h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
 .layout { display: grid; grid-template-columns: 12rem 1fr; gap: 2rem; align-items: start; max-width: 52rem; }
 nav { display: flex; flex-direction: column; gap: 0.15rem; position: sticky; top: 1rem; }
 .entry { padding: 0.4rem 0.6rem; border-radius: 6px; color: inherit; text-decoration: none; }
+.external { display: flex; align-items: center; gap: 0.4rem; }
+.external .icon { width: 1rem; height: 1rem; flex: none; }
 .entry:hover { background: var(--bg-hover); }
 .entry.active { background: var(--bg-active); font-weight: 600; }
 @media (max-width: 700px) {

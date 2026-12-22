@@ -4,7 +4,7 @@ import {computed} from 'vue'
 export type IconName =
 	| 'inbox' | 'today' | 'upcoming' | 'browse' | 'plus' | 'hash' | 'chevron' | 'comment'
 	| 'sun' | 'nextweek' | 'weekend' | 'clock' | 'repeat' | 'close' | 'check' | 'nodate' | 'sliders' | 'subtasks' | 'star' | 'edit' | 'search' | 'users'
-	| 'grid' | 'drop' | 'tag' | 'addCircle' | 'sidebar' | 'settings' | 'signOut' | 'help'
+	| 'grid' | 'drop' | 'tag' | 'addCircle' | 'sidebar' | 'settings' | 'signOut' | 'help' | 'external'
 
 // `filled` is the solid variant, for the active entry of a navigation (grid, drop, tag).
 const props = defineProps<{name: IconName, text?: string, filled?: boolean}>()
@@ -39,6 +39,7 @@ const PATHS: Record<IconName, string> = {
 	settings: 'M12 9a3 3 0 100 6 3 3 0 000-6z M10.3 3.5h3.4l.5 2.5 1.7 1 2.4-.9 1.7 3-1.9 1.6v2.6l1.9 1.6-1.7 3-2.4-.9-1.7 1-.5 2.5h-3.4l-.5-2.5-1.7-1-2.4.9-1.7-3 1.9-1.6v-2.6L4 9.1l1.7-3 2.4.9 1.7-1z',
 	signOut: 'M10 4.5H7a2.5 2.5 0 00-2.5 2.5v10A2.5 2.5 0 007 19.5h3 M15 8l4 4-4 4 M19 12H9.5',
 	help: 'M12 3a9 9 0 100 18 9 9 0 000-18z M9.7 9.6a2.4 2.4 0 114 1.9c-.9.7-1.7 1.2-1.7 2.2 M12 16.6v.1',
+	external: 'M14 4h6v6 M20 4l-9 9 M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4',
 	sliders: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 4v6 M9 14v6',
 }
 
