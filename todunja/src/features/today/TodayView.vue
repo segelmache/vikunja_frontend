@@ -34,6 +34,7 @@ const {visible, sections, openCount, sorter} = useTaskView(() => tasks.value, op
 			:tasks="visible"
 			:sorter="sorter"
 			:ensureDays="today"
+			showProject
 		/>
 		<template v-else>
 			<TaskList

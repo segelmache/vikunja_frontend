@@ -47,7 +47,8 @@ For a separate origin set `VITE_API_URL` at build time and add the origin to
 ## Quick add
 
 Press `Q` anywhere. Syntax: `#project`, `@label`, `p1`..`p4`, and natural language dates and
-repeats ("tomorrow 9am", "every week"). `G` then `I` / `T` / `U` jumps to Inbox / Today / Upcoming.
+repeats ("tomorrow 9am", "every week"). `G` then `I` / `T` / `U` / `V` / `P` jumps to
+Inbox / Today / Upcoming / Filters & Labels / My Projects. `Cmd/Ctrl+K` opens search and commands.
 `src/domain/quickAdd/` is a copy of the parser in `frontend/src/modules/quickAddMagic/` (same licence).
 
 ## Conventions
@@ -66,7 +67,7 @@ finishing a change to the shell.
 
 ## Labels
 
-Labels are coloured (`hex_color`), listed in the sidebar and Browse, and open a task list per label.
+Labels are coloured (`hex_color`), listed under "Filter und Etiketten", and open a task list per label.
 Quick add suggests labels after `@` and projects after `#` (Tab accepts).
 
 ## Dates
@@ -78,7 +79,7 @@ rewrites phrases to the English ones the shared parser understands.
 
 ## Settings
 
-`/settings` (sidebar header, Browse on phones) has Account, General, Reminders, Privacy, Two-factor
+`/settings` (account menu in the sidebar, Browse on phones) has Account, General, Reminders, Privacy, Two-factor
 authentication, API tokens, CalDAV, Webhooks, Bot accounts, External accounts (only when the server has OpenID Connect), Sessions, Data and account, and, when the server offers more, "More settings". The fields of the general settings are not
 hard-coded: `api/queries/settings.ts` reads `/api/v2/openapi.json` at runtime and
 `domain/settingsSchema.ts` turns the `GET /user/settings/general` response into form fields
@@ -125,16 +126,33 @@ adds new ones, and can unlink them (the task itself stays).
 
 "+" next to "Projekte" creates a project (name, colour, parent, favourite); the project header has a
 favourite toggle and an edit dialog with archive and delete (trash, with undo). Archived projects
-are restored from the "Archiv" list in Durchsuchen. Projects are updated with PUT (the full project
+are restored under "Meine Projekte" (`/projects`) with "Nur archivierte Projekte". Projects are updated with PUT (the full project
 is sent), because `PATCH /projects/{id}` only takes JSON Patch. Projects are dragged in the project list
 (Sortable, short press on touch): between two rows to reorder, onto the strip below a row to make a
 project its child. A project cannot be dropped into itself or its own children. The Inbox cannot be archived or deleted.
 
 ## Labels and search
 
-"+" next to "Etiketten" creates a label; the label view has an edit dialog (name, colour, delete;
-duplicate names are refused). "Durchsuchen" has a search box: projects and labels are matched
+"+" next to "Etiketten" on `/filters-labels` creates a label; the label view has an edit dialog (name, colour, delete;
+duplicate names are refused). "Durchsuchen" has a search box, and `Cmd/Ctrl+K` opens the command
+palette (`features/search/`: recent views, navigation, commands, results). Projects, labels and filters are matched
 client-side, tasks through the API's `q` search (open and done, 30 hits) after a short typing pause.
+
+## Filters
+
+`/filters-labels` lists Vikunja's saved filters and the labels. A filter's query is written like in
+Todoist: `@label`, `#project`, `##project` (with subprojects), `p1`..`p4`, `today`, `tomorrow`,
+`yesterday`, `overdue`, `7 days`, `no date`, `no labels`, `recurring`, `search: text`, `all`, combined
+with `&`, `|`, `!` and parentheses, in German or English. `domain/filterQuery.ts` parses it and
+evaluates it on the loaded open tasks (the same list the counts in the sidebar come from).
+
+Vikunja stores neither colours nor this syntax, so both are kept in
+`frontend_settings.todunja.filters[<id>]`, and the saved filter itself gets a translation into
+Vikunja's filter language, for other clients. The translation is exact except where Vikunja cannot
+express something: "no date" (or a negated date) together with a label, priority or repeat condition
+leaves out undated tasks, a negated text search is ignored, and monthly repeats are missed. If another client
+changes the filter, the translation no longer matches and Todunja shows and uses Vikunja's version.
+Text in Vikunja's own language (`priority >= 3`) can be entered too and is evaluated by the server.
 
 ## Comments and reminders
 

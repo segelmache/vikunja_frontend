@@ -88,6 +88,6 @@ h3 { margin: 0 0 0.4rem; font-size: 0.72rem; text-transform: uppercase; letter-s
 .text :deep(p) { margin: 0.2rem 0; }
 form { display: grid; gap: 0.4rem; justify-items: end; }
 textarea { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
-form button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 0.35rem 0.9rem; cursor: pointer; }
+form button { background: var(--accent); color: var(--accent-contrast); border: 0; border-radius: 6px; padding: 0.35rem 0.9rem; cursor: pointer; }
 form button:disabled { opacity: 0.4; cursor: default; }
 </style>

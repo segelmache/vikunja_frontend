@@ -6,6 +6,7 @@ import {
 	userWebhooksCreate, userWebhooksDelete, userWebhooksEvents, userWebhooksList,
 } from '../generated'
 import {fetchAllPages} from '../pagination'
+import {avatarKeys} from './avatar'
 import {userKeys} from './user'
 
 export const accountKeys = {
@@ -144,14 +145,20 @@ export const setAvatarProviderMutationOptions = () => mutationOptions({
 	mutationFn: async (provider: string) => {
 		await userSetAvatarProvider({body: {avatar_provider: provider}})
 	},
-	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: accountKeys.avatar}),
+	onSuccess: (_d, _v, _r, {client}) => Promise.all([
+		client.invalidateQueries({queryKey: accountKeys.avatar}),
+		client.invalidateQueries({queryKey: avatarKeys.all}),
+	]),
 })
 
 export const uploadAvatarMutationOptions = () => mutationOptions({
 	mutationFn: async (file: File) => {
 		await userAvatarUpload({body: {avatar: file}})
 	},
-	onSuccess: (_d, _v, _r, {client}) => client.invalidateQueries({queryKey: accountKeys.avatar}),
+	onSuccess: (_d, _v, _r, {client}) => Promise.all([
+		client.invalidateQueries({queryKey: accountKeys.avatar}),
+		client.invalidateQueries({queryKey: avatarKeys.all}),
+	]),
 })
 
 export const useAvatarProvider = () => useQuery(avatarProviderQuery())

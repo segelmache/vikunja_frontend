@@ -4,6 +4,7 @@ import {computed} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import type {Task} from '@/api/generated'
 import {useProjects} from '@/api/queries/projects'
+import {cssColor} from '@/domain/colors'
 import {formatDue, hasTime, parseDue} from '@/domain/dates'
 import {PRIORITY_COLORS, toUiPriority} from '@/domain/priority'
 import {snippet} from '@/domain/richtext'
@@ -36,7 +37,8 @@ const due = computed(() => {
 const color = computed(() => PRIORITY_COLORS[toUiPriority(props.task.priority)])
 const progress = computed(() => subtaskProgress(props.task))
 const preview = computed(() => snippet(props.task.description))
-const projectTitle = computed(() => projects.value?.find(p => p.id === props.task.project_id)?.title)
+const project = computed(() => projects.value?.find(p => p.id === props.task.project_id))
+const projectTitle = computed(() => project.value?.title)
 
 function open() {
 	void router.push({query: {...route.query, task: String(props.task.id)}})
@@ -102,7 +104,10 @@ function open() {
 				<span
 					v-if="showProject && projectTitle"
 					class="project"
-				>{{ projectTitle }} <Icon name="hash" /></span>
+				>{{ projectTitle }} <Icon
+					name="hash"
+					:style="{color: cssColor(project?.hex_color) ?? undefined}"
+				/></span>
 			</span>
 		</div>
 	</li>

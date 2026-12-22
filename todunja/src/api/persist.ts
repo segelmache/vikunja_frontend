@@ -9,7 +9,7 @@ const WEEK = 7 * 24 * 60 * 60 * 1000
 const BUSTER = '1'
 
 // Only data that makes the app useful offline; search results and the like stay out.
-const PERSISTED = new Set(['tasks', 'projects', 'labels', 'user', 'project-views', 'buckets', 'comments', 'settings'])
+const PERSISTED = new Set(['tasks', 'projects', 'labels', 'filters', 'user', 'project-views', 'buckets', 'comments', 'settings'])
 
 const storage = (): Storage | undefined => {
 	try {

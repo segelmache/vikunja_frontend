@@ -80,6 +80,6 @@ onMounted(authenticate)
 form { display: grid; gap: 0.8rem; }
 h1 { font-size: 1.1rem; margin: 0; }
 input { border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.6rem; background: var(--bg); color: var(--text); font: inherit; }
-button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 0.55rem; cursor: pointer; font: inherit; }
+button { background: var(--accent); color: var(--accent-contrast); border: 0; border-radius: 8px; padding: 0.55rem; cursor: pointer; font: inherit; }
 .err { color: var(--danger); margin: 0; }
 </style>

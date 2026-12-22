@@ -1,3 +1,4 @@
+import {computed} from 'vue'
 import {
 	mutationOptions,
 	queryOptions,
@@ -24,6 +25,7 @@ import {fetchAllPages} from '../pagination'
 import {labelKeys} from './labels'
 import {projectViewsQuery} from './projectViews'
 import {addDays, completedSince, NO_DATE, openOrRecentlyDone, startOfDay, todayFilter} from '@/domain/dates'
+import {countTasks} from '@/domain/taskCounts'
 import type {QuickAddResult} from '@/domain/quickAdd/resolve'
 
 export const taskKeys = {
@@ -34,6 +36,7 @@ export const taskKeys = {
 	upcoming: () => [...taskKeys.lists(), 'upcoming'] as const,
 	undated: () => [...taskKeys.lists(), 'undated'] as const,
 	label: (labelId: number, withDone = false) => [...taskKeys.lists(), 'label', labelId, withDone ? 'with-done' : 'open'] as const,
+	open: (withDone = false) => [...taskKeys.lists(), 'all', withDone ? 'with-done' : 'open'] as const,
 	detail: (id: number) => [...taskKeys.all, 'detail', id] as const,
 }
 
@@ -116,6 +119,20 @@ export const labelTasksQuery = (labelId: number, withDone = false) => queryOptio
 	})).data),
 })
 
+// Every open task: the counts in the sidebar and the filters are worked out from this one list.
+export const openTasksQuery = (withDone = false) => queryOptions({
+	queryKey: taskKeys.open(withDone),
+	queryFn: () => fetchAllPages(async page => (await tasksList({
+		query: {
+			page,
+			filter: withDone ? openOrRecentlyDone(completedSince()) : 'done = false',
+			expand: ['comment_count'],
+			sort_by: ['due_date', 'id'],
+			order_by: ['asc', 'asc'],
+		},
+	})).data),
+})
+
 export const taskQuery = (id: number) => queryOptions({
 	queryKey: taskKeys.detail(id),
 	queryFn: async () => (await tasksRead({path: {task: id}, query: {expand: ['buckets']}})).data,
@@ -128,6 +145,12 @@ export const useTask = (id: () => number | null) => useQuery(() => ({
 
 export const useProjectTasks = (projectId: () => number, withDone: () => boolean = () => false) =>
 	useQuery(() => projectTasksQuery(projectId(), withDone()))
+export const useOpenTasks = (withDone: () => boolean = () => false, enabled: () => boolean = () => true) =>
+	useQuery(() => ({...openTasksQuery(withDone()), enabled: enabled()}))
+export function useTaskCounts() {
+	const {data} = useOpenTasks()
+	return computed(() => countTasks(data.value ?? []))
+}
 export const useTodayTasks = (withDone: () => boolean = () => false) => useQuery(() => todayTasksQuery(withDone()))
 export const useUpcomingTasks = () => useQuery(upcomingTasksQuery())
 export const useUndatedTasks = () => useQuery(undatedTasksQuery())

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {useRouter} from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import type {Label} from '@/api/generated'
 import {useCreateLabel, useDeleteLabel, useLabels, useUpdateLabel} from '@/api/queries/labels'
-import ColorSwatches from '@/ui/ColorSwatches.vue'
+import ColorSelect from '@/ui/ColorSelect.vue'
 import Icon from '@/ui/Icon.vue'
 import Sheet from '@/ui/Sheet.vue'
 
@@ -11,6 +11,7 @@ import Sheet from '@/ui/Sheet.vue'
 const props = defineProps<{open: boolean, label?: Label}>()
 const emit = defineEmits<{close: []}>()
 
+const route = useRoute()
 const router = useRouter()
 const {data: labels} = useLabels()
 const create = useCreateLabel()
@@ -52,7 +53,9 @@ function remove() {
 	if (props.label) {
 		del.mutate(props.label.id!)
 		emit('close')
-		void router.push({name: 'browse'})
+		if (route.name === 'label') {
+			void router.push({name: 'filters-labels'})
+		}
 	}
 }
 </script>
@@ -91,7 +94,7 @@ function remove() {
 				</label>
 				<div>
 					<span class="lbl">{{ $t('common.color') }}</span>
-					<ColorSwatches v-model="color" />
+					<ColorSelect v-model="color" />
 				</div>
 				<div
 					v-if="label"
@@ -133,7 +136,7 @@ function remove() {
 header { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); }
 h2 { margin: 0; font-size: 1rem; }
 .round { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; background: var(--bg-hover); color: inherit; }
-.round.primary { background: var(--accent); color: #fff; }
+.round.primary { background: var(--accent); color: var(--accent-contrast); }
 .round:disabled { opacity: 0.4; cursor: default; }
 .body { padding: 1rem; display: grid; gap: 1rem; overflow-y: auto; }
 label { display: grid; gap: 0.3rem; }

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {t} from '@/i18n'
 import {computed, ref, watch} from 'vue'
-import {useRouter} from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import type {Project} from '@/api/generated'
 import {useCreateProject, useDeleteProject, useProjects, useRestoreProject, useUpdateProject} from '@/api/queries/projects'
 import {useCurrentUser} from '@/api/queries/user'
 import {buildProjectTree, descendantIds, flattenTree} from '@/domain/projectTree'
-import ColorSwatches from '@/ui/ColorSwatches.vue'
+import ColorSelect from '@/ui/ColorSelect.vue'
 import ProjectShares from './ProjectShares.vue'
 import Icon from '@/ui/Icon.vue'
 import Sheet from '@/ui/Sheet.vue'
@@ -16,7 +16,16 @@ import {showToast} from '@/ui/toast'
 const props = defineProps<{open: boolean, project?: Project, parentId?: number}>()
 const emit = defineEmits<{close: []}>()
 
+const route = useRoute()
 const router = useRouter()
+
+// Only leaves the page if it is the one of the project that just went away.
+function leave() {
+	if (route.name === 'project') {
+		void router.push({name: 'inbox'})
+	}
+}
+
 const {data: projects} = useProjects()
 const {data: user} = useCurrentUser()
 const create = useCreateProject()
@@ -77,7 +86,7 @@ function archive() {
 	if (props.project) {
 		update.mutate({project: props.project, changes: {is_archived: true}})
 		emit('close')
-		void router.push({name: 'inbox'})
+		leave()
 		showToast(t('project.archived', {title: props.project.title}), {action: {label: t('common.undo'), run: () => update.mutate({project: props.project!, changes: {is_archived: false}})}})
 	}
 }
@@ -89,7 +98,7 @@ function remove() {
 			onSuccess: () => showToast(t('project.deleted', {title: project.title}), {action: {label: t('common.undo'), run: () => restore.mutate(project.id!)}}),
 		})
 		emit('close')
-		void router.push({name: 'inbox'})
+		leave()
 	}
 }
 </script>
@@ -127,7 +136,7 @@ function remove() {
 				</label>
 				<div>
 					<span class="lbl">{{ $t('common.color') }}</span>
-					<ColorSwatches v-model="color" />
+					<ColorSelect v-model="color" />
 				</div>
 				<label v-if="!isInbox">
 					<span>{{ $t('project.parent') }}</span>
@@ -204,7 +213,7 @@ function remove() {
 header { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); }
 h2 { margin: 0; font-size: 1rem; }
 .round { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; background: var(--bg-hover); color: inherit; }
-.round.primary { background: var(--accent); color: #fff; }
+.round.primary { background: var(--accent); color: var(--accent-contrast); }
 .round:disabled { opacity: 0.4; cursor: default; }
 .body { padding: 1rem; display: grid; gap: 1rem; overflow-y: auto; }
 label { display: grid; gap: 0.3rem; }
