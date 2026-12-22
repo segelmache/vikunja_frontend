@@ -3,7 +3,7 @@ import {computed, provide, ref} from 'vue'
 import {useProjects, useUpdateProject} from '@/api/queries/projects'
 import {useCurrentUser} from '@/api/queries/user'
 import {planProjectMove} from '@/domain/projectMove'
-import {buildProjectTree, favoriteProjects} from '@/domain/projectTree'
+import {buildProjectTree} from '@/domain/projectTree'
 import ProjectDialog from '@/features/projects/ProjectDialog.vue'
 import Icon from '@/ui/Icon.vue'
 import {vProjectDrop, type ProjectMove} from './projectDrop'
@@ -29,26 +29,17 @@ const move: ProjectMove = (projectId, parentId, orderedIds) => {
 provide(projectMoveKey, move)
 
 const creating = ref(false)
-const favorites = computed(() => favoriteProjects(projects.value ?? []))
 </script>
 
 <template>
 	<div>
-		<template v-if="favorites.length">
-			<div class="heading">
-				<h2>{{ $t('project.favorites') }}</h2>
-			</div>
-			<ul class="list">
-				<ProjectNavItem
-					v-for="p in favorites"
-					:key="p.id"
-					:node="{project: p, children: []}"
-				/>
-			</ul>
-		</template>
-
 		<div class="heading">
-			<h2>{{ $t('project.heading') }}</h2>
+			<RouterLink
+				:to="{name: 'projects'}"
+				class="all"
+			>
+				{{ $t('project.mine') }}
+			</RouterLink>
 			<button
 				class="add"
 				:aria-label="$t('project.add')"
@@ -85,11 +76,13 @@ const favorites = computed(() => favoriteProjects(projects.value ?? []))
 </template>
 
 <style scoped>
-h2 { margin: 0; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
-.heading { display: flex; align-items: center; justify-content: space-between; margin: 1.4rem 0.6rem 0.4rem; }
-.heading + .list, .heading ~ .list { margin-top: 0; }
-.add { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0.2rem; border-radius: 6px; display: grid; }
-.add:hover { background: var(--bg-hover); color: var(--text); }
+.heading { display: flex; align-items: center; margin: 1.2rem 0 0.2rem; border-radius: 6px; }
+.heading:hover { background: var(--bg-hover); }
+.heading:has(.router-link-exact-active) { background: var(--bg-active); }
+.all { flex: 1; padding: 0.35rem 0.6rem; font-size: 0.88rem; font-weight: 600; color: var(--text-muted); text-decoration: none; }
+.all.router-link-exact-active { color: var(--text); }
+.add { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0.3rem; margin-right: 0.3rem; border-radius: 6px; display: grid; }
+.add:hover { background: var(--bg-active); color: var(--text); }
 .add :deep(.icon) { width: 1rem; height: 1rem; }
 .list { list-style: none; margin: 0; padding: 0; }
 .muted { color: var(--text-muted); padding: 0 0.6rem; }

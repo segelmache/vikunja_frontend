@@ -1,106 +1,93 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {useTodayTasks} from '@/api/queries/tasks'
+import {useTaskCounts, useTodayTasks} from '@/api/queries/tasks'
 import {useCurrentUser} from '@/api/queries/user'
 import {quickAddOpen} from '@/features/quickadd/state'
+import {paletteOpen} from '@/features/search/state'
+import Icon from '@/ui/Icon.vue'
 import {sidebarCollapsed} from './state'
-import {useSignOut} from './useSignOut'
-import LabelNav from './LabelNav.vue'
+import FavoritesNav from './FavoritesNav.vue'
+import NavRow from './NavRow.vue'
 import ProjectNav from './ProjectNav.vue'
+import UserMenu from './UserMenu.vue'
 
 const {data: user} = useCurrentUser()
 const {data: todayTasks} = useTodayTasks()
-const {signOut} = useSignOut()
+const counts = useTaskCounts()
+const today = String(new Date().getDate())
 const todayCount = computed(() => (todayTasks.value ?? []).filter(t => !t.done).length)
+const inboxCount = computed(() => counts.value.projects.get(user.value?.settings?.default_project_id ?? 0))
 </script>
 
 <template>
 	<aside class="sidebar">
 		<header class="user">
-			<strong>{{ user?.name || user?.username }}</strong>
-			<span class="tools">
-				<RouterLink
-					:to="{name: 'settings'}"
-					class="link"
-				>
-					{{ $t('settings.title') }}
-				</RouterLink>
-				<button
-					class="link"
-					@click="signOut"
-				>
-					{{ $t('nav.signOut') }}
-				</button>
-				<button
-					class="link"
-					:aria-label="$t('nav.collapse')"
-					:title="$t('nav.collapseTitle')"
-					@click="sidebarCollapsed = true"
-				>
-					«
-				</button>
-			</span>
+			<UserMenu />
+			<button
+				class="collapse"
+				:aria-label="$t('nav.collapse')"
+				:title="$t('nav.collapseTitle')"
+				@click="sidebarCollapsed = true"
+			>
+				<Icon name="sidebar" />
+			</button>
 		</header>
 
 		<nav :aria-label="$t('nav.navigation')">
 			<button
 				class="newtask"
+				:title="`${$t('nav.addTaskAria')} (Q)`"
 				@click="quickAddOpen = true"
 			>
-				{{ $t('nav.addTask') }} <kbd>Q</kbd>
+				<Icon name="addCircle" />{{ $t('nav.addTaskAria') }}
 			</button>
-			<ul class="list">
-				<li>
-					<RouterLink
-						:to="{name: 'inbox'}"
-						class="item"
-						exactActiveClass="router-link-active"
-					>
-						{{ $t('nav.inbox') }}
-					</RouterLink>
-				</li>
-				<li>
-					<RouterLink
-						:to="{name: 'today'}"
-						class="item today"
-						exactActiveClass="router-link-active"
-					>
-						{{ $t('nav.today') }} <span
-							v-if="todayCount"
-							class="count"
-						>{{ todayCount }}</span>
-					</RouterLink>
-				</li>
-				<li>
-					<RouterLink
-						:to="{name: 'upcoming'}"
-						class="item"
-						exactActiveClass="router-link-active"
-					>
-						{{ $t('nav.upcoming') }}
-					</RouterLink>
-				</li>
-			</ul>
+			<button
+				class="search"
+				:title="`${$t('palette.open')} (⌘K / Ctrl K)`"
+				@click="paletteOpen = true"
+			>
+				<Icon name="search" />{{ $t('palette.open') }}
+			</button>
+			<NavRow
+				:to="{name: 'inbox'}"
+				icon="inbox"
+				:title="$t('nav.inbox')"
+				:count="inboxCount"
+			/>
+			<NavRow
+				:to="{name: 'today'}"
+				icon="today"
+				:iconText="today"
+				:title="$t('nav.today')"
+				:count="todayCount"
+			/>
+			<NavRow
+				:to="{name: 'upcoming'}"
+				icon="upcoming"
+				:title="$t('nav.upcoming')"
+			/>
+			<NavRow
+				:to="{name: 'filters-labels'}"
+				icon="grid"
+				fillActive
+				:title="$t('nav.filtersLabels')"
+			/>
+			<FavoritesNav />
 			<ProjectNav />
-			<LabelNav />
 		</nav>
 	</aside>
 </template>
 
 <style scoped>
-.sidebar { background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: 1rem 0.75rem; overflow-y: auto; }
-.user { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0.6rem 1rem; }
-.tools { display: flex; gap: 0.6rem; }
-.link { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.8rem; text-decoration: none; }
-.link:hover { color: var(--text); }
-.newtask { display: flex; justify-content: space-between; width: 100%; margin-bottom: 0.8rem; padding: 0.45rem 0.6rem; border: 0; border-radius: 6px; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
-.newtask:hover { background: var(--bg-hover); }
-kbd { font: inherit; font-size: 0.72rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; }
-.list { list-style: none; margin: 0; padding: 0; }
-.item { display: block; padding: 0.35rem 0.6rem; border-radius: 6px; color: inherit; text-decoration: none; }
-.item:hover { background: var(--bg-hover); }
-.item.router-link-active { background: var(--bg-active); font-weight: 600; }
-.today { display: flex; justify-content: space-between; }
-.count { font-size: 0.78rem; color: var(--text-muted); }
+.sidebar { background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: 0.8rem 0.6rem; overflow-y: auto; }
+.user { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem; }
+.collapse { display: grid; padding: 0.3rem; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
+.collapse:hover { background: var(--bg-hover); color: var(--text); }
+.collapse :deep(.icon) { width: 1.3rem; height: 1.3rem; }
+.newtask, .search { display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 2.1rem; padding: 0.25rem 0.6rem; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; }
+.newtask { margin-bottom: 0.4rem; color: var(--accent); font-weight: 600; }
+.newtask:hover, .search:hover { background: var(--bg-hover); }
+.newtask :deep(.icon), .search :deep(.icon) { width: 1.3rem; height: 1.3rem; }
+.search :deep(.icon) { color: var(--text-muted); }
 @media (max-width: 700px) { .sidebar { display: none; } }
 </style>

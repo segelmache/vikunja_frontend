@@ -55,11 +55,13 @@ const visible = computed(() => (tasks.value ?? []).filter(task => {
 			<DayGroupedTasks
 				:tasks="visible"
 				:ensureDays="ensured"
+				showProject
 			/>
 			<DaySection
 				v-if="undated?.length"
 				:title="$t('upcoming.undated')"
 				:tasks="undated"
+				showProject
 			/>
 			<p
 				v-if="!visible.length && !undated?.length && !picked"

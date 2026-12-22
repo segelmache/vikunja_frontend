@@ -1,34 +1,12 @@
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {ref} from 'vue'
 import {useRouter} from 'vue-router'
-import {useLabels} from '@/api/queries/labels'
-import {useProjects} from '@/api/queries/projects'
-import {useSearchTasks} from '@/api/queries/search'
-import {matches, normalizeQuery} from '@/domain/search'
+import {useSearch} from '@/features/search/useSearch'
 import Icon from '@/ui/Icon.vue'
 
 const router = useRouter()
 const text = ref('')
-// Tasks are searched on the server; wait for a short pause in typing.
-const debounced = ref('')
-let timer: ReturnType<typeof setTimeout> | undefined
-watch(text, value => {
-	clearTimeout(timer)
-	timer = setTimeout(() => debounced.value = normalizeQuery(value), 250)
-})
-
-const query = computed(() => normalizeQuery(text.value))
-const {data: projects} = useProjects()
-const {data: labels} = useLabels()
-const {data: tasks, isFetching} = useSearchTasks(() => debounced.value)
-
-const foundProjects = computed(() => (projects.value ?? []).filter(p => (p.id ?? 0) > 0 && matches(p.title, query.value)))
-const foundLabels = computed(() => (labels.value ?? []).filter(l => matches(l.title, query.value)))
-const foundTasks = computed(() => debounced.value === query.value ? tasks.value ?? [] : [])
-const projectTitle = (id: number | undefined) => projects.value?.find(p => p.id === id)?.title
-const searching = computed(() => query.value.length >= 2)
-const empty = computed(() => searching.value && !isFetching.value && debounced.value === query.value
-	&& !foundProjects.value.length && !foundLabels.value.length && !foundTasks.value.length)
+const {searching, empty, projects: foundProjects, labels: foundLabels, filters: foundFilters, tasks: foundTasks, projectTitle} = useSearch(text)
 
 function openTask(projectId: number | undefined, id: number | undefined) {
 	void router.push({name: 'project', params: {id: projectId}, query: {task: String(id)}})
@@ -59,6 +37,17 @@ function openTask(projectId: number | undefined, id: number | undefined) {
 					:to="{name: 'project', params: {id: p.id}}"
 				>
 					{{ p.title }}
+				</RouterLink>
+			</template>
+			<template v-if="foundFilters.length">
+				<h2>{{ $t('filter.heading') }}</h2>
+				<RouterLink
+					v-for="f in foundFilters"
+					:key="f.id"
+					class="hit"
+					:to="{name: 'filter', params: {id: f.id}}"
+				>
+					{{ f.title }}
 				</RouterLink>
 			</template>
 			<template v-if="foundLabels.length">

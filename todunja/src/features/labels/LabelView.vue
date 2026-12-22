@@ -52,9 +52,9 @@ const label = computed(() => labels.value?.find(l => l.id === id.value))
 				/>
 			</template>
 			<template #lead>
-				<span
-					class="dot"
-					:style="{background: label ? labelColor(label) ?? 'var(--text-muted)' : 'var(--text-muted)'}"
+				<Icon
+					name="tag"
+					:style="{color: label ? labelColor(label) ?? 'var(--text-muted)' : 'var(--text-muted)'}"
 				/>
 			</template>
 		</ViewHeader>
@@ -70,6 +70,7 @@ const label = computed(() => labels.value?.find(l => l.id === id.value))
 				:tasks="visible"
 				:sorter="sorter"
 				showUndated
+				showProject
 			/>
 			<template v-else>
 				<TaskList
@@ -95,7 +96,6 @@ const label = computed(() => labels.value?.find(l => l.id === id.value))
 <style scoped>
 .act { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0.4rem; border-radius: 8px; margin-top: 0.3rem; display: grid; }
 .act:hover { background: var(--bg-hover); color: var(--text); }
-.dot { width: 0.9rem; height: 0.9rem; border-radius: 50%; flex: none; }
 .muted { color: var(--text-muted); }
 .empty { text-align: center; padding: 1.5rem 0; }
 </style>

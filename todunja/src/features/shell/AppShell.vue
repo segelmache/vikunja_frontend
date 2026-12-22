@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted} from 'vue'
+import {computed, onBeforeUnmount, onMounted, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import QuickAddDialog from '@/features/quickadd/QuickAddDialog.vue'
 import {quickAddOpen} from '@/features/quickadd/state'
+import CommandPalette from '@/features/search/CommandPalette.vue'
+import {rememberView} from '@/features/search/recentViews'
+import {paletteOpen} from '@/features/search/state'
 import TaskDetail from '@/features/tasks/TaskDetail.vue'
+import Icon from '@/ui/Icon.vue'
 import AppSidebar from './AppSidebar.vue'
 import BottomNav from './BottomNav.vue'
 import {sidebarCollapsed} from './state'
@@ -12,6 +16,8 @@ const route = useRoute()
 const router = useRouter()
 
 const taskId = computed(() => Number(route.query.task) || null)
+
+watch(() => [route.name, route.params.id], () => rememberView(route), {immediate: true})
 
 function closeDetail() {
 	const query = {...route.query}
@@ -22,11 +28,20 @@ function closeDetail() {
 const isTyping = (el: EventTarget | null) =>
 	el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
 
-// Shortcuts: Q quick add, G then I / T to go to Inbox / Today, Esc closes the detail panel.
+// Shortcuts: Cmd/Ctrl+K search and commands, Q quick add, G then a letter to go to a page, Esc closes the detail panel.
+const GO: Record<string, string> = {i: 'inbox', t: 'today', u: 'upcoming', v: 'filters-labels', p: 'projects'}
 let pendingGo = false
 let goTimer: ReturnType<typeof setTimeout> | undefined
 
 function onKey(e: KeyboardEvent) {
+	if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+		// Also while typing, and it closes itself again; other dialogs keep the keyboard.
+		if (paletteOpen.value || !document.querySelector('dialog[open]')) {
+			e.preventDefault()
+			paletteOpen.value = !paletteOpen.value
+		}
+		return
+	}
 	// A modal (date picker, quick add) owns the keyboard while it is open.
 	if (document.querySelector('dialog[open]')) {
 		return
@@ -38,12 +53,8 @@ function onKey(e: KeyboardEvent) {
 	if (pendingGo) {
 		pendingGo = false
 		clearTimeout(goTimer)
-		if (key === 'u') {
-			void router.push({name: 'upcoming'})
-		} else if (key === 'i') {
-			void router.push({name: 'inbox'})
-		} else if (key === 't') {
-			void router.push({name: 'today'})
+		if (GO[key]) {
+			void router.push({name: GO[key]})
 		}
 		return
 	}
@@ -77,7 +88,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 				:aria-label="$t('nav.open')"
 				@click="sidebarCollapsed = false"
 			>
-				☰
+				<Icon name="sidebar" />
 			</button>
 			<RouterView />
 		</main>
@@ -94,6 +105,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 		/>
 		<BottomNav />
 		<QuickAddDialog />
+		<CommandPalette />
 	</div>
 </template>
 
