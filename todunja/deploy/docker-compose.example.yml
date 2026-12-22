@@ -18,8 +18,6 @@ services:
     build: ..
     environment:
       VIKUNJA_UPSTREAM: http://vikunja:3456
-      # Optional: adds a link to Vikunja's own UI to the settings.
-      # VIKUNJA_WEB_URL: http://localhost:3456
     ports:
       - "8080:80"
     depends_on:

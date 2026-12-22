@@ -410,7 +410,6 @@ export const de = {
 	settings: {
 		title: 'Einstellungen',
 		back: 'Zurück',
-		openVikunja: 'Vikunja öffnen',
 		navLabel: 'Einstellungsbereiche',
 		saved: 'Gespeichert',
 		saveFailed: 'Speichern fehlgeschlagen',
