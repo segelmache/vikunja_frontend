@@ -4,7 +4,7 @@ import type {Task} from '@/api/generated'
 import {nestTasks} from '@/domain/subtasks'
 import TaskItem from './TaskItem.vue'
 
-const props = withDefaults(defineProps<{tasks: Task[], showProject?: boolean, showDue?: boolean}>(), {
+const props = withDefaults(defineProps<{tasks: Task[], showProject?: boolean, showDue?: boolean, readonly?: boolean}>(), {
 	showProject: true,
 	showDue: true,
 })
@@ -24,6 +24,7 @@ const nested = computed(() => nestTasks(props.tasks))
 			:depth="depth"
 			:showProject="showProject"
 			:showDue="showDue"
+			:readonly="readonly"
 		/>
 	</ul>
 </template>

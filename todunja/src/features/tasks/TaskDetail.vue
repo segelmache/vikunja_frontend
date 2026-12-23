@@ -4,6 +4,7 @@ import {computed, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {useAddSubtask, useUnlinkSubtask} from '@/api/queries/subtasks'
 import {parentOf, subtasksOf} from '@/domain/subtasks'
+import {isShareView} from '@/api/session'
 import {useLabels} from '@/api/queries/labels'
 import {useProjects} from '@/api/queries/projects'
 import {useProjectSections} from '@/api/queries/sections'
@@ -23,7 +24,7 @@ import TaskComments from './TaskComments.vue'
 import TaskReminders from './TaskReminders.vue'
 import {useTaskActions} from './useTaskActions'
 
-const props = defineProps<{taskId: number}>()
+const props = defineProps<{taskId: number, readonly?: boolean}>()
 const emit = defineEmits<{close: []}>()
 
 const {data: task, isPending, isError} = useTask(() => props.taskId)
@@ -32,6 +33,9 @@ const {data: projects} = useProjects()
 const {setDone, remove, patch} = useTaskActions()
 const addLabel = useAddLabel()
 const removeLabel = useRemoveLabel()
+
+// Guests of a share link get the essentials: no sections or reminders, and labels only to look at.
+const guest = isShareView()
 
 const dateOpen = ref(false)
 
@@ -168,6 +172,7 @@ function onDelete() {
 		<div
 			v-else
 			class="content"
+			:inert="readonly"
 		>
 			<div class="row">
 				<button
@@ -196,7 +201,7 @@ function onDelete() {
 				<Icon name="subtasks" /> {{ $t('detail.parentOf', {title: parent.title}) }}
 			</button>
 
-			<section v-if="sections.length">
+			<section v-if="sections.length && !guest">
 				<h3>{{ $t('detail.section') }}</h3>
 				<select
 					:value="currentSection"
@@ -302,6 +307,7 @@ function onDelete() {
 			</section>
 
 			<TaskReminders
+				v-if="!guest"
 				:task="task"
 				@change="patch(task, {reminders: $event})"
 			/>
@@ -322,7 +328,7 @@ function onDelete() {
 				</div>
 			</section>
 
-			<section>
+			<section v-if="!guest || task.labels?.length">
 				<h3>{{ $t('detail.labels') }}</h3>
 				<div
 					v-if="task.labels?.length"
@@ -332,18 +338,24 @@ function onDelete() {
 						v-for="l in task.labels"
 						:key="l.id"
 						:label="l"
-						removable
+						:removable="!guest"
 						@remove="removeLabel.mutate({taskId: task.id!, labelId: l.id!})"
 					/>
 				</div>
-				<form @submit.prevent="attachLabel(newLabel)">
+				<form
+					v-if="!guest"
+					@submit.prevent="attachLabel(newLabel)"
+				>
 					<input
 						v-model="newLabel"
 						:placeholder="$t('label.add')"
 						:aria-label="$t('label.add')"
 					>
 				</form>
-				<div class="options">
+				<div
+					v-if="!guest"
+					class="options"
+				>
 					<button
 						v-for="l in labelOptions"
 						:key="l.id"

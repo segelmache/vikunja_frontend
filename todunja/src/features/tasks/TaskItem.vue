@@ -3,6 +3,7 @@ import {currentLocale} from '@/i18n'
 import {computed} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import type {Task} from '@/api/generated'
+import {isShareView} from '@/api/session'
 import {useProjects} from '@/api/queries/projects'
 import {cssColor} from '@/domain/colors'
 import {formatDue, hasTime, parseDue} from '@/domain/dates'
@@ -15,11 +16,14 @@ import MenuButton from '@/ui/MenuButton.vue'
 import {hasItemMenus, openItemMenu} from '@/features/menus/itemMenus'
 import {useTaskActions} from './useTaskActions'
 
-const props = withDefaults(defineProps<{task: Task, showProject?: boolean, showDue?: boolean, depth?: number}>(), {
+const props = withDefaults(defineProps<{task: Task, showProject?: boolean, showDue?: boolean, depth?: number, readonly?: boolean}>(), {
 	showProject: true,
 	showDue: true,
 	depth: 0,
 })
+
+// Guests of a share link have no label pages.
+const guest = isShareView()
 
 const route = useRoute()
 const router = useRouter()
@@ -61,6 +65,7 @@ function open() {
 			:aria-checked="!!task.done"
 			:aria-label="task.done ? $t('task.reopen') : $t('task.complete')"
 			:style="{'--prio': color}"
+			:disabled="readonly"
 			@click="setDone(task, !task.done)"
 		/>
 		<div
@@ -93,7 +98,7 @@ function open() {
 					v-for="label in task.labels"
 					:key="label.id"
 					:label="label"
-					link
+					:link="!guest"
 				/>
 			</span>
 			<span
@@ -130,7 +135,8 @@ function open() {
 	flex: none; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; cursor: pointer;
 	border: 2px solid var(--prio); background: color-mix(in srgb, var(--prio) 10%, transparent); padding: 0; position: relative;
 }
-.check:hover { background: color-mix(in srgb, var(--prio) 30%, transparent); }
+.check:disabled { cursor: default; opacity: 0.6; }
+.check:hover:enabled { background: color-mix(in srgb, var(--prio) 30%, transparent); }
 .task.done .check { background: var(--prio); }
 .task.done .check::after { content: '✓'; position: absolute; inset: 0; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
 .body { flex: 1; min-width: 0; cursor: pointer; display: grid; gap: 0.15rem; }
