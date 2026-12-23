@@ -15,6 +15,7 @@ import {
 	taskLabelsDelete,
 	tasksCreate,
 	tasksDelete,
+	tasksDuplicate,
 	tasksList,
 	tasksPositionUpdate,
 	tasksRead,
@@ -252,6 +253,11 @@ export const restoreTaskMutationOptions = () => mutationOptions({
 	onSettled: (_data, _err, _id, _result, {client}) => client.invalidateQueries({queryKey: taskKeys.lists()}),
 })
 
+export const duplicateTaskMutationOptions = () => mutationOptions({
+	mutationFn: async (id: number) => (await tasksDuplicate({path: {task: id}})).data,
+	onSettled: (_data, _err, _id, _result, {client}) => client.invalidateQueries({queryKey: taskKeys.lists()}),
+})
+
 export interface CreateTaskInput {
 	result: QuickAddResult
 	labels: Label[]
@@ -366,4 +372,5 @@ export const useRemoveLabel = () => useMutation(removeLabelMutationOptions())
 export const useUpdateTask = () => useMutation(updateTaskMutationOptions())
 export const useDeleteTask = () => useMutation(deleteTaskMutationOptions())
 export const useRestoreTask = () => useMutation(restoreTaskMutationOptions())
+export const useDuplicateTask = () => useMutation(duplicateTaskMutationOptions())
 export const useCreateTask = () => useMutation(createTaskMutationOptions())

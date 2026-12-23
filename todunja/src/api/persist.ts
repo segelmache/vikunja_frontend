@@ -1,6 +1,7 @@
 import type {QueryClient} from '@tanstack/vue-query'
 import {persistQueryClient} from '@tanstack/query-persist-client-core'
 import {createSyncStoragePersister} from '@tanstack/query-sync-storage-persister'
+import {projectKeys} from './queries/projects'
 import {isShareView} from './session'
 
 const KEY = 'todunja.queryCache'
@@ -25,7 +26,7 @@ export function persistQueries(client: QueryClient): void {
 	if (!store || isShareView()) {
 		return
 	}
-	persistQueryClient({
+	const [, restored] = persistQueryClient({
 		// vue-query bundles its own copy of the core types; the object is the same QueryClient.
 		queryClient: client as never,
 		persister: createSyncStoragePersister({storage: store, key: KEY, throttleTime: 1000}),
@@ -35,6 +36,8 @@ export function persistQueries(client: QueryClient): void {
 			shouldDehydrateQuery: q => q.state.status === 'success' && PERSISTED.has(String(q.queryKey[0])),
 		},
 	})
+	// Projects count as fresh for a while, but someone may just have shared one or changed what we may do in it.
+	void restored.then(() => client.invalidateQueries({queryKey: projectKeys.all}))
 }
 
 // Tasks must not outlive the session on a shared device.

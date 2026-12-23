@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {dueBucket, formatDue, NO_DATE, parseDue, quickDate, todayFilter} from './dates'
+import {dueBucket, formatDue, NO_DATE, parseDue, quickDate, rescheduleTo, todayFilter} from './dates'
 
 // Wednesday, 2026-12-02 10:00 local
 const now = new Date(2026, 11, 2, 10, 0)
@@ -66,5 +66,15 @@ describe('todayFilter with completed tasks', () => {
 		const filter = todayFilter(now, true)
 		expect(filter).toContain(`due_date < ${new Date(2026, 11, 2, 23, 59, 59).toISOString()}`)
 		expect(filter).toContain(`(done = false || done_at > ${new Date(2026, 11, 1, 23, 59, 59).toISOString()})`)
+	})
+})
+
+describe('rescheduleTo', () => {
+	it('keeps the time of day and drops nothing else', () => {
+		expect(rescheduleTo(new Date(2026, 11, 1, 14, 30), new Date(2026, 11, 5))).toEqual(new Date(2026, 11, 5, 14, 30))
+	})
+
+	it('stays all-day without a previous date', () => {
+		expect(rescheduleTo(null, new Date(2026, 11, 5, 9, 0))).toEqual(new Date(2026, 11, 5))
 	})
 })

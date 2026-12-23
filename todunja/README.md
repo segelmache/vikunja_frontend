@@ -149,11 +149,26 @@ adds new ones, and can unlink them (the task itself stays).
 ## Projects
 
 "+" next to "Projekte" creates a project (name, colour, parent, favourite); the project header has a
-favourite toggle and an edit dialog with archive and delete (trash, with undo). Archived projects
+favourite toggle, sharing and the project's menu with edit, archive and delete (trash, with undo). Archived projects
 are restored under "Meine Projekte" (`/projects`) with "Nur archivierte Projekte". Projects are updated with PUT (the full project
 is sent), because `PATCH /projects/{id}` only takes JSON Patch. Projects are dragged in the project list
 (Sortable, short press on touch): between two rows to reorder, onto the strip below a row to make a
 project its child. A project cannot be dropped into itself or its own children. The Inbox cannot be archived or deleted.
+
+## Context menus
+
+A right click on a project, task, filter, label or section opens its menu; the "…" button opens the same one
+for touch screens and the keyboard (on phones as a bottom sheet). A long press stays reserved for dragging.
+`ui/contextMenu.ts` and `ui/ContextMenu.vue` are the generic menu; `features/menus/ItemMenus.vue` builds the
+entries and holds their dialogs, rows only call `openItemMenu(event, kind, item)`. What a menu offers follows
+the user's permission on the project (`max_permission`, see `domain/permissions.ts`). Vikunja has no
+project comments, activity log or templates, so Todoist's entries for those are missing.
+
+## Sharing
+
+"Teilen" in a project's menu or header (project admins only, not for the Inbox) shares it with users, teams or
+through a link, each to read, edit or administer. Subprojects are shared along. People need an account on the
+same Vikunja and are found by their exact username, or by name or email if they allow that in their settings.
 
 ## Labels and search
 

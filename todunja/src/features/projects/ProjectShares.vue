@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {PERMISSION, linkShareUrl, useAddLinkShare, useAddShare, useAddTeamShare, useMyTeams, useProjectLinkShares, useProjectShares, useProjectTeamShares, useRemoveLinkShare, useRemoveShare, useRemoveTeamShare, useUpdateShare, useUpdateTeamShare, useUserSearch} from '@/api/queries/projectShares'
+import {useCurrentUser} from '@/api/queries/user'
+import {copyLink} from '@/ui/copyLink'
 import {showToast} from '@/ui/toast'
 import {t} from '@/i18n'
 
@@ -14,10 +16,11 @@ const remove = useRemoveShare()
 
 const query = ref('')
 const permission = ref<number>(PERMISSION.write)
-const {data: found} = useUserSearch(() => props.projectId, () => query.value.trim())
+const {data: found} = useUserSearch(() => query.value.trim())
+const {data: me} = useCurrentUser()
 
 const suggestions = computed(() => {
-	const taken = new Set((shares.value ?? []).map(s => s.username))
+	const taken = new Set([me.value?.username, ...(shares.value ?? []).map(s => s.username)])
 	return (found.value ?? []).filter(u => u.username && !taken.has(u.username))
 })
 
@@ -75,15 +78,6 @@ function createLink() {
 	})
 }
 
-async function copy(hash: string) {
-	try {
-		await navigator.clipboard.writeText(linkShareUrl(hash))
-		showToast(t('share.copied'))
-	} catch {
-		showToast(linkShareUrl(hash))
-	}
-}
-
 function unshare(username: string) {
 	remove.mutate({projectId: props.projectId, username})
 }
@@ -135,6 +129,7 @@ function unshare(username: string) {
 		<div class="add">
 			<input
 				v-model="query"
+				autofocus
 				:aria-label="$t('share.search')"
 				:placeholder="$t('share.search')"
 				autocomplete="off"
@@ -172,26 +167,67 @@ function unshare(username: string) {
 			</li>
 		</ul>
 		<p
-			v-else-if="query.trim().length >= 2"
+			v-else-if="found && query.trim().length >= 2"
 			class="hint"
 		>
 			{{ $t('share.noUser') }}
 		</p>
 
-		<span class="lbl">{{ $t('share.teams') }}</span>
-		<ul
-			v-if="teamShares?.length"
-			class="list"
-		>
-			<li
-				v-for="team in teamShares"
-				:key="team.id"
+		<template v-if="myTeams?.length || teamShares?.length">
+			<span class="lbl">{{ $t('share.teams') }}</span>
+			<ul
+				v-if="teamShares?.length"
+				class="list"
 			>
-				<span class="who">{{ team.name }}</span>
+				<li
+					v-for="team in teamShares"
+					:key="team.id"
+				>
+					<span class="who">{{ team.name }}</span>
+					<select
+						:value="team.permission"
+						:aria-label="$t('share.permission')"
+						@change="updateTeam.mutate({projectId, teamId: team.id!, permission: Number(($event.target as HTMLSelectElement).value)})"
+					>
+						<option :value="PERMISSION.read">
+							{{ $t('share.read') }}
+						</option>
+						<option :value="PERMISSION.write">
+							{{ $t('share.write') }}
+						</option>
+						<option :value="PERMISSION.admin">
+							{{ $t('share.admin') }}
+						</option>
+					</select>
+					<button
+						type="button"
+						class="x"
+						:aria-label="$t('share.remove', {name: team.name})"
+						@click="removeTeam.mutate({projectId, teamId: team.id!})"
+					>
+						×
+					</button>
+				</li>
+			</ul>
+			<div class="add">
 				<select
-					:value="team.permission"
+					:aria-label="$t('share.addTeam')"
+					@change="shareTeam"
+				>
+					<option value="">
+						{{ availableTeams.length ? $t('share.addTeam') : $t('share.noTeams') }}
+					</option>
+					<option
+						v-for="team in availableTeams"
+						:key="team.id"
+						:value="team.id"
+					>
+						{{ team.name }}
+					</option>
+				</select>
+				<select
+					v-model="teamPermission"
 					:aria-label="$t('share.permission')"
-					@change="updateTeam.mutate({projectId, teamId: team.id!, permission: Number(($event.target as HTMLSelectElement).value)})"
 				>
 					<option :value="PERMISSION.read">
 						{{ $t('share.read') }}
@@ -203,47 +239,8 @@ function unshare(username: string) {
 						{{ $t('share.admin') }}
 					</option>
 				</select>
-				<button
-					type="button"
-					class="x"
-					:aria-label="$t('share.remove', {name: team.name})"
-					@click="removeTeam.mutate({projectId, teamId: team.id!})"
-				>
-					×
-				</button>
-			</li>
-		</ul>
-		<div class="add">
-			<select
-				:aria-label="$t('share.addTeam')"
-				@change="shareTeam"
-			>
-				<option value="">
-					{{ availableTeams.length ? $t('share.addTeam') : $t('share.noTeams') }}
-				</option>
-				<option
-					v-for="team in availableTeams"
-					:key="team.id"
-					:value="team.id"
-				>
-					{{ team.name }}
-				</option>
-			</select>
-			<select
-				v-model="teamPermission"
-				:aria-label="$t('share.permission')"
-			>
-				<option :value="PERMISSION.read">
-					{{ $t('share.read') }}
-				</option>
-				<option :value="PERMISSION.write">
-					{{ $t('share.write') }}
-				</option>
-				<option :value="PERMISSION.admin">
-					{{ $t('share.admin') }}
-				</option>
-			</select>
-		</div>
+			</div>
+		</template>
 
 		<span class="lbl">{{ $t('share.links') }}</span>
 		<ul
@@ -258,7 +255,7 @@ function unshare(username: string) {
 				<button
 					type="button"
 					class="copy"
-					@click="copy(link.hash!)"
+					@click="copyLink(linkShareUrl(link.hash!))"
 				>
 					{{ $t('share.copy') }}
 				</button>
@@ -303,15 +300,17 @@ function unshare(username: string) {
 </template>
 
 <style scoped>
-.shares { display: grid; gap: 0.5rem; border-top: 1px solid var(--border); padding-top: 0.8rem; }
+.shares { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.lbl:not(:first-child) { margin-top: 0.8rem; }
 .lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
 .list li { display: flex; align-items: center; gap: 0.5rem; }
 .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 small { color: var(--text-muted); }
 .hint { margin: 0; color: var(--text-muted); font-size: 0.85rem; }
-.add { display: flex; gap: 0.5rem; }
-.add input { flex: 1; min-width: 0; }
+.add { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.add input { flex: 1; min-width: 10rem; }
+select { max-width: 100%; }
 input, select { border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.6rem; background: var(--bg); color: var(--text); font: inherit; }
 .copy, form button { background: var(--bg-hover); border: 0; border-radius: 8px; padding: 0.4rem 0.7rem; cursor: pointer; font: inherit; color: inherit; }
 .x { background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 1.2rem; line-height: 1; }

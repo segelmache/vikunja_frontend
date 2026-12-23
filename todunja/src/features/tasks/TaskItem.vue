@@ -11,6 +11,8 @@ import {snippet} from '@/domain/richtext'
 import {subtaskProgress} from '@/domain/subtasks'
 import Icon from '@/ui/Icon.vue'
 import LabelChip from '@/ui/LabelChip.vue'
+import MenuButton from '@/ui/MenuButton.vue'
+import {hasItemMenus, openItemMenu} from '@/features/menus/itemMenus'
 import {useTaskActions} from './useTaskActions'
 
 const props = withDefaults(defineProps<{task: Task, showProject?: boolean, showDue?: boolean, depth?: number}>(), {
@@ -51,6 +53,7 @@ function open() {
 		:data-task-id="task.id"
 		:class="{done: task.done, selected: String(task.id) === route.query.task, sub: depth > 0}"
 		:style="depth ? {'--depth': depth} : undefined"
+		@contextmenu="openItemMenu($event, 'task', task)"
 	>
 		<button
 			class="check"
@@ -110,6 +113,12 @@ function open() {
 				/></span>
 			</span>
 		</div>
+		<MenuButton
+			v-if="hasItemMenus"
+			class="menu"
+			:label="$t('menu.open', {title: task.title})"
+			@click="openItemMenu($event, 'task', task)"
+		/>
 	</li>
 </template>
 
@@ -125,6 +134,11 @@ function open() {
 .task.done .check { background: var(--prio); }
 .task.done .check::after { content: '✓'; position: absolute; inset: 0; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
 .body { flex: 1; min-width: 0; cursor: pointer; display: grid; gap: 0.15rem; }
+.menu { flex: none; }
+@media (hover: hover) {
+	.menu { opacity: 0; }
+	.task:hover .menu, .menu:focus-visible, .menu[aria-expanded=true] { opacity: 1; }
+}
 .title { overflow-wrap: anywhere; }
 .task.done .title { text-decoration: line-through; color: var(--text-muted); }
 .preview { color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

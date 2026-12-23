@@ -6,6 +6,7 @@ import {quickAddOpen} from '@/features/quickadd/state'
 import CommandPalette from '@/features/search/CommandPalette.vue'
 import {rememberView} from '@/features/search/recentViews'
 import {paletteOpen} from '@/features/search/state'
+import ItemMenus from '@/features/menus/ItemMenus.vue'
 import TaskDetail from '@/features/tasks/TaskDetail.vue'
 import Icon from '@/ui/Icon.vue'
 import AppSidebar from './AppSidebar.vue'
@@ -106,6 +107,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 		<BottomNav />
 		<QuickAddDialog />
 		<CommandPalette />
+		<ItemMenus />
 	</div>
 </template>
 
