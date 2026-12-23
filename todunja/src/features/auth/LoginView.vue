@@ -4,6 +4,7 @@ import {nextTick, ref, useTemplateRef} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {useQueryClient} from '@tanstack/vue-query'
 import {login} from '@/api/auth'
+import AppLogo from '@/ui/AppLogo.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -52,7 +53,7 @@ async function submit() {
 			action="/login"
 			@submit.prevent="submit"
 		>
-			<h1>Todunja</h1>
+			<h1><AppLogo /></h1>
 			<label>
 				{{ $t('login.username') }}
 				<input
@@ -112,7 +113,7 @@ async function submit() {
 <style scoped>
 .login { min-height: 100%; display: grid; place-items: center; padding: 1rem; background: var(--bg-sidebar); }
 .card { width: min(360px, 100%); display: grid; gap: 0.9rem; background: var(--bg); padding: 2rem; border: 1px solid var(--border); border-radius: 12px; }
-h1 { margin: 0 0 0.5rem; font-size: 1.5rem; color: var(--accent); }
+h1 { width: 132px; margin: 0 auto 0.75rem; }
 label { display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--text-muted); }
 input { padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
 .error { margin: 0; color: var(--danger); font-size: 0.85rem; }

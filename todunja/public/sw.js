@@ -1,6 +1,6 @@
 // Todunja service worker: keeps the app shell available offline. Data is never cached here
 // (the API is excluded); the app persists its own query cache.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL = `todunja-shell-${VERSION}`
 const ASSETS = `todunja-assets-${VERSION}`
 
