@@ -177,8 +177,9 @@ and section names are user data and never translated. Weeks start on Monday in b
 
 ## Offline and install
 
-Todunja is an installable PWA (`manifest.webmanifest`, own icons). Raise `VERSION` in `public/sw.js` when an
-icon changes: icons have no content hash and are served cache first. `public/sw.js` keeps the app shell
+Todunja is an installable PWA (`manifest.webmanifest`, own icons). When an icon
+changes, raise the `?v=` in `index.html` and `manifest.webmanifest`: icons have no content hash, and the
+service worker, browsers and caching proxies would keep serving the old file. `public/sw.js` keeps the app shell
 available offline: pages network first with the cached shell as fallback, built files cache first,
 and `/api` is never cached by the worker. It is registered in production builds only. The query
 cache (tasks, projects, labels, comments, user) is persisted in `localStorage` for up to seven days,
