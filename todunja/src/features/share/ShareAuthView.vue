@@ -2,6 +2,7 @@
 import {onMounted, ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {authLinkShare} from '@/api/generated'
+import AppLogo from '@/ui/AppLogo.vue'
 import {SHARED_PATH, setLinkShare} from '@/api/session'
 
 // /share/<hash>/auth: trades the link's hash (and password, if it has one) for a token that only
@@ -41,6 +42,7 @@ onMounted(authenticate)
 
 <template>
 	<main class="auth">
+		<AppLogo class="logo" />
 		<p v-if="busy">
 			{{ $t('common.loading') }}
 		</p>
@@ -76,7 +78,8 @@ onMounted(authenticate)
 </template>
 
 <style scoped>
-.auth { max-width: 360px; margin: 20vh auto 0; padding: 0 1rem; }
+.auth { max-width: 340px; margin: 16vh auto 0; padding: 0 1.25rem; text-align: center; }
+.logo { height: 7rem; margin: 0 auto 2rem; }
 form { display: grid; gap: 0.8rem; }
 h1 { font-size: 1.1rem; margin: 0; }
 input { border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.6rem; background: var(--bg); color: var(--text); font: inherit; }

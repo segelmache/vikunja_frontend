@@ -170,6 +170,10 @@ project comments, activity log or templates, so Todoist's entries for those are 
 through a link, each to read, edit or administer. Subprojects are shared along. People need an account on the
 same Vikunja and are found by their exact username, or by name or email if they allow that in their settings.
 
+Someone with a link sees `features/share/SharedProjectView.vue`: the project in its own colour (petrol without
+one), one line to add a task (taken literally, no quick add syntax) and the open tasks. Sections, reminders and
+label editing are left out for guests; a read-only link shows everything disabled.
+
 ## Labels and search
 
 "+" next to "Etiketten" on `/filters-labels` creates a label; the label view has an edit dialog (name, colour, delete;

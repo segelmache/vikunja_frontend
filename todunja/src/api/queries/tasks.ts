@@ -53,10 +53,22 @@ export const projectTasksQuery = (projectId: number, withDone = false) => queryO
 		if (!listView) {
 			return fetchAllPages(async page => (await projectTasksList({path: {project: projectId}, query: {page, ...query}})).data)
 		}
-		return fetchAllPages(async page => (await projectViewTasksList({
-			path: {project: projectId, view: listView.id!},
-			query: {page, ...query},
-		})).data)
+		// Vikunja's list view has a filter of its own ("done = false" by default) that applies on top of ours,
+		// so completed tasks are loaded from the project itself.
+		const [listed, done] = await Promise.all([
+			fetchAllPages(async page => (await projectViewTasksList({
+				path: {project: projectId, view: listView.id!},
+				query: {page, ...query},
+			})).data),
+			withDone
+				? fetchAllPages(async page => (await projectTasksList({
+					path: {project: projectId},
+					query: {page, ...query, filter: `done = true && done_at > ${completedSince().toISOString()}`},
+				})).data)
+				: [],
+		])
+		const known = new Set(listed.map(t => t.id))
+		return [...listed, ...done.filter(t => !known.has(t.id))]
 	},
 })
 
@@ -224,7 +236,11 @@ export const updateTaskMutationOptions = () => mutationOptions({
 	onSuccess: (task, {id, keepInLists}, _result, {client}) => {
 		patchInLists(client, id, task)
 		if (keepInLists && task.done) {
-			setTimeout(() => client.setQueriesData<Task[]>({queryKey: taskKeys.lists()}, current =>
+			setTimeout(() => client.setQueriesData<Task[]>({
+				queryKey: taskKeys.lists(),
+				// Lists that show completed tasks keep it.
+				predicate: q => !q.queryKey.includes('with-done'),
+			}, current =>
 				current?.filter(t => !(t.id === id && t.done))), COMPLETED_VISIBLE_MS)
 		}
 	},
