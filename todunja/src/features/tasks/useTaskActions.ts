@@ -1,4 +1,4 @@
-import type {Task} from '@/api/generated'
+import type {Project, Task} from '@/api/generated'
 import {useDeleteTask, useRestoreTask, useUpdateTask} from '@/api/queries/tasks'
 import {showToast} from '@/ui/toast'
 import {t} from '@/i18n'
@@ -34,5 +34,13 @@ export function useTaskActions() {
 		update.mutate({id: task.id!, patch: fields})
 	}
 
-	return {setDone, remove, patch}
+	function move(task: Task, project: Project): void {
+		update.mutate({id: task.id!, patch: {project_id: project.id}}, {
+			onSuccess: () => showToast(t('task.moved', {title: project.title}), {
+				action: {label: t('common.undo'), run: () => patch(task, {project_id: task.project_id})},
+			}),
+		})
+	}
+
+	return {setDone, remove, patch, move}
 }

@@ -2,6 +2,8 @@
 import {computed} from 'vue'
 import {useTaskCounts, useTodayTasks} from '@/api/queries/tasks'
 import {useCurrentUser} from '@/api/queries/user'
+import {useProjects} from '@/api/queries/projects'
+import {openItemMenu} from '@/features/menus/itemMenus'
 import {quickAddOpen} from '@/features/quickadd/state'
 import {paletteOpen} from '@/features/search/state'
 import Icon from '@/ui/Icon.vue'
@@ -12,6 +14,8 @@ import ProjectNav from './ProjectNav.vue'
 import UserMenu from './UserMenu.vue'
 
 const {data: user} = useCurrentUser()
+const {data: projects} = useProjects()
+const inbox = computed(() => projects.value?.find(p => p.id === user.value?.settings?.default_project_id))
 const {data: todayTasks} = useTodayTasks()
 const counts = useTaskCounts()
 const today = String(new Date().getDate())
@@ -53,6 +57,8 @@ const inboxCount = computed(() => counts.value.projects.get(user.value?.settings
 				icon="inbox"
 				:title="$t('nav.inbox')"
 				:count="inboxCount"
+				:hasMenu="!!inbox"
+				@menu="inbox && openItemMenu($event, 'project', inbox)"
 			/>
 			<NavRow
 				:to="{name: 'today'}"

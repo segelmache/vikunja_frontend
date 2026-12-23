@@ -1,37 +1,27 @@
 <script setup lang="ts">
-import {t} from '@/i18n'
 import {computed, ref, watch} from 'vue'
-import {useRoute, useRouter} from 'vue-router'
+import {useRouter} from 'vue-router'
 import type {Project} from '@/api/generated'
-import {useCreateProject, useDeleteProject, useProjects, useRestoreProject, useUpdateProject} from '@/api/queries/projects'
+import {useCreateProject, useProjects, useUpdateProject} from '@/api/queries/projects'
 import {useCurrentUser} from '@/api/queries/user'
 import {buildProjectTree, descendantIds, flattenTree} from '@/domain/projectTree'
 import ColorSelect from '@/ui/ColorSelect.vue'
-import ProjectShares from './ProjectShares.vue'
 import Icon from '@/ui/Icon.vue'
 import Sheet from '@/ui/Sheet.vue'
-import {showToast} from '@/ui/toast'
+import {canAdmin} from '@/domain/permissions'
+import {useProjectActions} from './useProjectActions'
 
 // Creates a project, or edits `project` when given.
-const props = defineProps<{open: boolean, project?: Project, parentId?: number}>()
+const props = defineProps<{open: boolean, project?: Project, parentId?: number, position?: number}>()
 const emit = defineEmits<{close: []}>()
 
-const route = useRoute()
 const router = useRouter()
-
-// Only leaves the page if it is the one of the project that just went away.
-function leave() {
-	if (route.name === 'project') {
-		void router.push({name: 'inbox'})
-	}
-}
 
 const {data: projects} = useProjects()
 const {data: user} = useCurrentUser()
 const create = useCreateProject()
 const update = useUpdateProject()
-const del = useDeleteProject()
-const restore = useRestoreProject()
+const actions = useProjectActions()
 
 const title = ref('')
 const color = ref('')
@@ -56,9 +46,6 @@ const parentOptions = computed(() => {
 	return flattenTree(buildProjectTree(projects.value ?? [])).filter(f => !blocked.has(f.project.id!))
 })
 
-// Only project admins may manage shares (2 = admin); the API enforces it as well.
-const canShare = computed(() => !!props.project?.id && props.project.max_permission === 2)
-
 const indent = (depth: number) => '\u2003'.repeat(depth)
 const valid = computed(() => title.value.trim().length > 0)
 
@@ -76,7 +63,7 @@ async function save() {
 		update.mutate({project: props.project, changes: fields})
 		emit('close')
 	} else {
-		const created = await create.mutateAsync(fields)
+		const created = await create.mutateAsync({...fields, position: parent.value === (props.parentId ?? 0) ? props.position : undefined})
 		emit('close')
 		void router.push({name: 'project', params: {id: created.id}})
 	}
@@ -84,21 +71,15 @@ async function save() {
 
 function archive() {
 	if (props.project) {
-		update.mutate({project: props.project, changes: {is_archived: true}})
+		actions.archive(props.project)
 		emit('close')
-		leave()
-		showToast(t('project.archived', {title: props.project.title}), {action: {label: t('common.undo'), run: () => update.mutate({project: props.project!, changes: {is_archived: false}})}})
 	}
 }
 
 function remove() {
-	const project = props.project
-	if (project) {
-		del.mutate(project.id!, {
-			onSuccess: () => showToast(t('project.deleted', {title: project.title}), {action: {label: t('common.undo'), run: () => restore.mutate(project.id!)}}),
-		})
+	if (props.project) {
+		actions.remove(props.project)
 		emit('close')
-		leave()
 	}
 }
 </script>
@@ -163,10 +144,6 @@ function remove() {
 					>
 					<span>{{ $t('project.favorite') }}</span>
 				</label>
-				<ProjectShares
-					v-if="canShare"
-					:projectId="project!.id!"
-				/>
 				<div
 					v-if="project && !isInbox"
 					class="danger-zone"
@@ -179,6 +156,7 @@ function remove() {
 							{{ $t('project.archiveAction') }}
 						</button>
 						<button
+							v-if="canAdmin(project)"
 							type="button"
 							class="danger"
 							@click="confirming = true"

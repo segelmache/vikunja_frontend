@@ -1,16 +1,16 @@
 import {mutationOptions, queryOptions, useMutation, useQuery} from '@tanstack/vue-query'
-import {projectTeamsCreate, projectTeamsDelete, projectTeamsList, projectTeamsUpdate, projectUsersCreate, projectUsersDelete, projectUsersList, projectUsersUpdate, projectsUsersSearch, sharesCreate, sharesDelete, sharesList, teamsList} from '../generated'
+import {projectTeamsCreate, projectTeamsDelete, projectTeamsList, projectTeamsUpdate, projectUsersCreate, projectUsersDelete, projectUsersList, projectUsersUpdate, sharesCreate, sharesDelete, sharesList, teamsList, usersSearch} from '../generated'
 import {fetchAllPages} from '../pagination'
 import {projectKeys} from './projects'
 
-export const PERMISSION = {read: 0, write: 1, admin: 2} as const
+export {PERMISSION} from '@/domain/permissions'
 
 export const shareKeys = {
 	users: (projectId: number) => ['project-shares', projectId, 'users'] as const,
 	teams: (projectId: number) => ['project-shares', projectId, 'teams'] as const,
 	links: (projectId: number) => ['project-shares', projectId, 'links'] as const,
 	myTeams: ['teams', 'mine'] as const,
-	search: (projectId: number, q: string) => ['project-shares', projectId, 'search', q] as const,
+	search: (q: string) => ['user-search', q] as const,
 }
 
 export const projectSharesQuery = (projectId: number) => queryOptions({
@@ -18,15 +18,17 @@ export const projectSharesQuery = (projectId: number) => queryOptions({
 	queryFn: () => fetchAllPages(async page => (await projectUsersList({path: {project: projectId}, query: {page}})).data),
 })
 
-export const userSearchQuery = (projectId: number, q: string) => queryOptions({
-	queryKey: shareKeys.search(projectId, q),
-	queryFn: async () => (await projectsUsersSearch({path: {project: projectId}, query: {q}})).data.items ?? [],
+// Everyone on the server who can be found: by username, or by name or email if they allow that in their
+// settings. The search below a project only knows the people who already have access to it.
+export const userSearchQuery = (q: string) => queryOptions({
+	queryKey: shareKeys.search(q),
+	queryFn: async () => (await usersSearch({query: {q}})).data.items ?? [],
 	enabled: q.length >= 2,
 	staleTime: 30_000,
 })
 
 export const useProjectShares = (projectId: () => number) => useQuery(() => projectSharesQuery(projectId()))
-export const useUserSearch = (projectId: () => number, q: () => string) => useQuery(() => userSearchQuery(projectId(), q()))
+export const useUserSearch = (q: () => string) => useQuery(() => userSearchQuery(q()))
 
 interface ShareInput {projectId: number, username: string, permission: number}
 

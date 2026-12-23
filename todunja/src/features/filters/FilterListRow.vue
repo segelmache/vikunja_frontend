@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useFilterTasks, type AppFilter} from '@/api/queries/filters'
+import {openItemMenu} from '@/features/menus/itemMenus'
 import ListRow from './ListRow.vue'
 
 const props = defineProps<{filter: AppFilter}>()
@@ -18,5 +19,6 @@ const count = computed(() => tasks.value?.filter(t => !t.done).length)
 		:count="count"
 		:editLabel="$t('filter.edit')"
 		@edit="emit('edit')"
+		@menu="openItemMenu($event, 'filter', filter)"
 	/>
 </template>

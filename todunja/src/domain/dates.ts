@@ -86,6 +86,15 @@ export function quickDate(kind: QuickDate, now: Date = new Date()): Date {
 	}
 }
 
+// Another day, same time of day.
+export function rescheduleTo(due: Date | null, day: Date): Date {
+	const next = startOfDay(day)
+	if (due) {
+		next.setHours(due.getHours(), due.getMinutes(), due.getSeconds())
+	}
+	return next
+}
+
 // Completed tasks are only fetched for a recent window, never the whole history.
 export const COMPLETED_WINDOW_DAYS = 14
 

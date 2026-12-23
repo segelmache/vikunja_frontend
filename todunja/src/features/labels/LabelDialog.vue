@@ -53,7 +53,7 @@ function remove() {
 	if (props.label) {
 		del.mutate(props.label.id!)
 		emit('close')
-		if (route.name === 'label') {
+		if (route.name === 'label' && Number(route.params.id) === props.label.id) {
 			void router.push({name: 'filters-labels'})
 		}
 	}

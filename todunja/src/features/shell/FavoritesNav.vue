@@ -6,6 +6,7 @@ import {useTaskCounts} from '@/api/queries/tasks'
 import {cssColor} from '@/domain/colors'
 import {favoriteProjects} from '@/domain/projectTree'
 import FilterNavRow from '@/features/filters/FilterNavRow.vue'
+import {openItemMenu} from '@/features/menus/itemMenus'
 import NavRow from './NavRow.vue'
 
 const {data: projects} = useProjects()
@@ -26,6 +27,8 @@ const favoriteFilters = computed(() => (filters.value ?? []).filter(f => f.is_fa
 			:color="cssColor(p.hex_color)"
 			:title="p.title ?? ''"
 			:count="counts.projects.get(p.id!)"
+			hasMenu
+			@menu="openItemMenu($event, 'project', p)"
 		/>
 		<FilterNavRow
 			v-for="f in favoriteFilters"

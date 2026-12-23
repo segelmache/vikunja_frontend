@@ -6,6 +6,7 @@ import {useLabels} from '@/api/queries/labels'
 import {useTaskCounts} from '@/api/queries/tasks'
 import {useCurrentUser} from '@/api/queries/user'
 import LabelDialog from '@/features/labels/LabelDialog.vue'
+import {openItemMenu} from '@/features/menus/itemMenus'
 import UserAvatar from '@/ui/UserAvatar.vue'
 import FilterDialog from './FilterDialog.vue'
 import FilterListRow from './FilterListRow.vue'
@@ -65,6 +66,7 @@ const label = ref<Label | 'new' | null>(null)
 				:count="counts.labels.get(l.id!)"
 				:editLabel="$t('label.edit')"
 				@edit="label = l"
+				@menu="openItemMenu($event, 'label', l)"
 			/>
 			<li
 				v-if="labels && !labels.length"

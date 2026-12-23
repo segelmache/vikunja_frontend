@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import type {Project} from '@/api/generated'
 import {useArchivedProjects, useProjects, useUpdateProject} from '@/api/queries/projects'
 import {useCurrentUser} from '@/api/queries/user'
 import {cssColor} from '@/domain/colors'
 import {buildProjectTree, flattenTree} from '@/domain/projectTree'
+import {openItemMenu} from '@/features/menus/itemMenus'
+import MenuButton from '@/ui/MenuButton.vue'
 import Icon from '@/ui/Icon.vue'
 import ToggleSwitch from '@/ui/ToggleSwitch.vue'
 import ProjectDialog from './ProjectDialog.vue'
@@ -17,7 +18,6 @@ const update = useUpdateProject()
 const text = ref('')
 const onlyArchived = ref(false)
 const creating = ref(false)
-const editing = ref<Project | null>(null)
 
 // While searching the hits are a flat list: their parents may not match.
 const rows = computed(() => {
@@ -68,6 +68,7 @@ const rows = computed(() => {
 				v-for="{project, depth} in rows"
 				:key="project.id"
 				:style="{'--depth': depth}"
+				@contextmenu="onlyArchived || openItemMenu($event, 'project', project)"
 			>
 				<component
 					:is="onlyArchived ? 'span' : 'RouterLink'"
@@ -93,15 +94,12 @@ const rows = computed(() => {
 				>
 					{{ $t('project.restore') }}
 				</button>
-				<button
+				<MenuButton
 					v-else
-					class="edit"
-					:aria-label="`${$t('project.edit')}: ${project.title}`"
-					:title="$t('project.edit')"
-					@click="editing = project"
-				>
-					<Icon name="edit" />
-				</button>
+					class="more"
+					:label="$t('menu.open', {title: project.title})"
+					@click="openItemMenu($event, 'project', project)"
+				/>
 			</li>
 		</ul>
 		<p
@@ -113,11 +111,6 @@ const rows = computed(() => {
 		<ProjectDialog
 			:open="creating"
 			@close="creating = false"
-		/>
-		<ProjectDialog
-			:open="editing !== null"
-			:project="editing ?? undefined"
-			@close="editing = null"
 		/>
 	</section>
 </template>
@@ -140,13 +133,10 @@ li { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.4rem 0 calc(0
 .link > :deep(.icon.shared) { width: 1rem; height: 1rem; }
 .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .restore { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
-.edit { display: grid; padding: 0.3rem; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
-.edit:hover { background: var(--bg-active); color: var(--text); }
-.edit :deep(.icon) { width: 1.1rem; height: 1.1rem; }
 .muted { color: var(--text-muted); }
 @media (hover: hover) {
 	li:hover { background: var(--bg-hover); }
-	.edit { opacity: 0; }
-	li:hover .edit, .edit:focus-visible { opacity: 1; }
+	.more { opacity: 0; }
+	li:hover .more, .more:focus-visible, .more[aria-expanded=true] { opacity: 1; }
 }
 </style>
