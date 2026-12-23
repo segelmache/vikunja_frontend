@@ -50,3 +50,36 @@ self.addEventListener('fetch', event => {
 		)
 	}
 })
+
+// Notifications from Todunja's push service. Every push must show one: Safari withdraws the permission otherwise.
+self.addEventListener('push', event => {
+	let message = {}
+	try {
+		message = event.data?.json() ?? {}
+	} catch {
+		// Shown with the fallback below.
+	}
+	event.waitUntil(self.registration.showNotification(message.title ?? 'Todonja', {
+		body: message.body,
+		tag: message.tag,
+		renotify: Boolean(message.tag),
+		icon: '/icon-192.png',
+		data: {url: message.url ?? '/'},
+	}))
+})
+
+// A tap opens the task, in the app's window if there is one.
+self.addEventListener('notificationclick', event => {
+	event.notification.close()
+	const url = new URL(event.notification.data?.url ?? '/', self.location.origin).href
+	event.waitUntil((async () => {
+		const windows = await self.clients.matchAll({type: 'window', includeUncontrolled: true})
+		const open = windows.find(w => w.focused) ?? windows[0]
+		if (!open) {
+			return self.clients.openWindow(url)
+		}
+		// The app changes the page itself; reloading would drop unsaved input.
+		open.postMessage({type: 'open', url})
+		await open.focus()
+	})())
+})

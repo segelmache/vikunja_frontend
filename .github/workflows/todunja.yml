@@ -41,6 +41,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Test the push service
+        working-directory: todunja/push
+        run: pnpm install --frozen-lockfile && pnpm test
 
   image:
     name: Docker image builds
@@ -48,3 +51,4 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -t todunja todunja/
+      - run: docker build -t todunja-push todunja/push/

@@ -419,6 +419,7 @@ export const en: Messages = {
 		none: 'None',
 		sections: {
 			account: 'Account',
+			notifications: 'Notifications',
 			general: 'General',
 			reminders: 'Reminders',
 			privacy: 'Privacy',
@@ -503,6 +504,18 @@ export const en: Messages = {
 			empty: 'No CalDAV tokens yet',
 			token: 'Token from {when}',
 			delete: 'Delete',
+		},
+		push: {
+			hint: 'Todonja reaches you on this device, even when the app is closed. Turn it on separately on every device.',
+			enable: 'Notifications on this device',
+			enableHint: 'For every reminder of a task, at the time you set.',
+			overdue: 'Overdue tasks',
+			overdueHint: 'One overview a day, at the time set under “Reminders”.',
+			test: 'Send test message',
+			testSent: 'Test message is on its way',
+			install: 'On iPhone and iPad, notifications only work in the installed app: in Safari tap “Share”, then “Add to Home Screen”, open Todonja from there and turn them on here.',
+			unsupported: 'This browser cannot receive notifications. They are usually blocked in private windows.',
+			denied: 'Notifications are blocked for this site. Allow them in the settings of your browser or device and open this page again.',
 		},
 		webhooks: {
 			hint: 'Vikunja calls your address when the selected events happen.',

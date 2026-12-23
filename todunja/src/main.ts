@@ -5,6 +5,7 @@ import {i18n} from './i18n'
 import {router} from './router'
 import {configureApiClient} from './api/http'
 import {clearPersistedQueries, persistQueries} from './api/persist'
+import {refreshPush} from './api/push'
 import {setDefaultDueTime} from './domain/time'
 import {showToast} from './ui/toast'
 import './ui/tokens.css'
@@ -38,8 +39,17 @@ createApp(App).use(VueQueryPlugin, {queryClient}).use(router).use(i18n).mount('#
 // The service worker keeps the app shell available offline (production builds only).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 	window.addEventListener('load', () => {
-		navigator.serviceWorker.register('/sw.js').catch(() => {
-			// Without it the app works as before, just not offline.
-		})
+		navigator.serviceWorker.register('/sw.js')
+			.then(() => refreshPush())
+			.catch(() => {
+				// Without it the app works as before, just not offline and without notifications.
+			})
+	})
+	// A tap on a notification while the app is open.
+	navigator.serviceWorker.addEventListener('message', event => {
+		if (event.data?.type === 'open') {
+			const {pathname, search} = new URL(event.data.url, location.origin)
+			void router.push(pathname + search)
+		}
 	})
 }

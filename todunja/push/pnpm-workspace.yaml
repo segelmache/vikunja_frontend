@@ -1,0 +1,2 @@
+# Its own package, installed separately from the web app in the parent folder.
+packages: []

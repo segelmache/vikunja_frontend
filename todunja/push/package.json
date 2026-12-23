@@ -1,0 +1,19 @@
+{
+  "name": "todunja-push",
+  "description": "Sends Vikunja's reminders to Todunja users as web push notifications.",
+  "private": true,
+  "version": "0.0.1",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "web-push": "4.0.0"
+  }
+}
