@@ -33,6 +33,28 @@ Vikunja's `VIKUNJA_SERVICE_PUBLICURL` to the address people use for Todunja. Put
 
 Set `VIKUNJA_NATIVE_URL` to the address of Vikunja's own interface to show a link to it in the settings.
 
+### Push notifications (optional)
+
+`push/` is a small Node service that sends reminders and a daily overdue summary to phones and browsers
+(web push: Chrome, Edge, Firefox, Android, macOS Safari, and iPhone/iPad when installed on the home screen).
+Vikunja itself stays unchanged.
+
+```bash
+docker build -t todunja-push todunja/push/
+docker run -v todunja-push:/data -e VIKUNJA_UPSTREAM=http://vikunja:3456 -e PUBLIC_URL=https://todo.example.com todunja-push
+```
+
+Todunja's nginx forwards `/push/` to `VIKUNJA_PUSH_UPSTREAM` (default `http://todunja-push:8080`); without the
+service the settings simply do not offer notifications. When someone turns them on, the service creates a
+webhook in their Vikunja account (`task.reminder.fired`, `tasks.overdue`) that points to
+`PUBLIC_URL/push/hook/<random id>` and is signed with a secret; it goes away with the last device. So the
+Vikunja container has to reach `PUBLIC_URL`, as a public address: Vikunja refuses webhooks to private ones.
+
+`/data/push.json` holds the VAPID key pair, webhook secrets and device subscriptions, but no Vikunja
+credentials. Back it up: with a new key pair every device has to open Todunja once to be subscribed again.
+Outgoing connections go to Google, Mozilla, Apple or Microsoft, whichever runs the browser's push service; the
+content is end-to-end encrypted to the browser.
+
 ### Without Docker
 
 Serve `dist/` and proxy `/api/` to Vikunja on the same origin: see `deploy/nginx.conf`.
@@ -81,7 +103,7 @@ rewrites phrases to the English ones the shared parser understands.
 
 ## Settings
 
-`/settings` (account menu in the sidebar, Browse on phones) has Account, General, Reminders, Privacy, Two-factor
+`/settings` (account menu in the sidebar, Browse on phones) has Account, General, Notifications (only with the push service), Reminders, Privacy, Two-factor
 authentication, API tokens, CalDAV, Webhooks, Bot accounts, External accounts (only when the server has OpenID Connect), Sessions, Data and account, and, when the server offers more, "More settings". The fields of the general settings are not
 hard-coded: `api/queries/settings.ts` reads `/api/v2/openapi.json` at runtime and
 `domain/settingsSchema.ts` turns the `GET /user/settings/general` response into form fields

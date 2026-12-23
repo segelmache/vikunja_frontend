@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 import {useRoute} from 'vue-router'
 import {useInstance, useNativeUrl} from '@/api/queries/account'
+import {usePushKey} from '@/api/queries/push'
 import {useSettingsFields} from '@/api/queries/settings'
 import type {SectionId} from '@/domain/settingsSchema'
 import Icon from '@/ui/Icon.vue'
@@ -12,24 +13,28 @@ import DataSection from './DataSection.vue'
 import FieldSection from './FieldSection.vue'
 import GeneralSection from './GeneralSection.vue'
 import LinkedAccountsSection from './LinkedAccountsSection.vue'
+import NotificationsSection from './NotificationsSection.vue'
 import SecuritySection from './SecuritySection.vue'
 import SessionsSection from './SessionsSection.vue'
 import TokensSection from './TokensSection.vue'
 import WebhooksSection from './WebhooksSection.vue'
 
-type PageId = SectionId | 'security' | 'tokens' | 'caldav' | 'webhooks' | 'bots' | 'linked' | 'sessions' | 'data'
+type PageId = SectionId | 'notifications' | 'security' | 'tokens' | 'caldav' | 'webhooks' | 'bots' | 'linked' | 'sessions' | 'data'
 
 const route = useRoute()
 const {data: schema} = useSettingsFields()
 const {data: instance} = useInstance()
 const {data: nativeUrl} = useNativeUrl()
+const {data: pushKey} = usePushKey()
 
 // Sections that have nothing to show stay out of the menu, so a server without new settings has no "more".
 const pages = computed<PageId[]>(() => {
 	const placed = schema.value?.placed
 	const optional: SectionId[] = ['reminders', 'privacy']
 	return [
-		'account', 'general', ...optional.filter(s => placed?.[s].length),
+		'account', 'general',
+		...(pushKey.value ? ['notifications' as const] : []),
+		...optional.filter(s => placed?.[s].length),
 		'security', 'tokens', 'caldav', 'webhooks', 'bots',
 		...(instance.value?.auth?.openid_connect?.enabled ? ['linked' as const] : []),
 		'sessions', 'data',
@@ -74,6 +79,10 @@ const current = computed<PageId>(() => {
 				<h2>{{ $t(`settings.sections.${current}`) }}</h2>
 				<AccountSection v-if="current === 'account'" />
 				<GeneralSection v-else-if="current === 'general'" />
+				<NotificationsSection
+					v-else-if="current === 'notifications' && pushKey"
+					:publicKey="pushKey"
+				/>
 				<SecuritySection v-else-if="current === 'security'" />
 				<TokensSection v-else-if="current === 'tokens'" />
 				<CaldavSection v-else-if="current === 'caldav'" />
@@ -83,7 +92,7 @@ const current = computed<PageId>(() => {
 				<SessionsSection v-else-if="current === 'sessions'" />
 				<DataSection v-else-if="current === 'data'" />
 				<FieldSection
-					v-else
+					v-else-if="current !== 'notifications'"
 					:section="current"
 				/>
 			</div>

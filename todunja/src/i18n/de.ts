@@ -417,6 +417,7 @@ export const de = {
 		none: 'Keine',
 		sections: {
 			account: 'Konto',
+			notifications: 'Benachrichtigungen',
 			general: 'Allgemein',
 			reminders: 'Erinnerungen',
 			privacy: 'Datenschutz',
@@ -501,6 +502,18 @@ export const de = {
 			empty: 'Noch keine CalDAV-Tokens',
 			token: 'Token vom {when}',
 			delete: 'Löschen',
+		},
+		push: {
+			hint: 'Todonja meldet sich auf diesem Gerät, auch wenn die App geschlossen ist. Schalte es auf jedem Gerät einzeln ein.',
+			enable: 'Benachrichtigungen auf diesem Gerät',
+			enableHint: 'Für jede Erinnerung einer Aufgabe, zur eingestellten Zeit.',
+			overdue: 'Überfällige Aufgaben',
+			overdueHint: 'Einmal am Tag eine Übersicht, zur Uhrzeit, die unter „Erinnerungen“ eingestellt ist.',
+			test: 'Testnachricht senden',
+			testSent: 'Testnachricht ist unterwegs',
+			install: 'Auf iPhone und iPad gehen Benachrichtigungen nur in der installierten App: Tippe in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“, öffne Todonja von dort und schalte sie hier ein.',
+			unsupported: 'Dieser Browser kann keine Benachrichtigungen empfangen. In einem privaten Fenster sind sie meist gesperrt.',
+			denied: 'Benachrichtigungen sind für diese Seite blockiert. Erlaube sie in den Einstellungen des Browsers oder des Geräts und öffne diese Seite neu.',
 		},
 		webhooks: {
 			hint: 'Vikunja ruft deine Adresse auf, wenn ausgewählte Ereignisse passieren.',

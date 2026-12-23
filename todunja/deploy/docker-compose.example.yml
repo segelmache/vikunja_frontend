@@ -26,6 +26,17 @@ services:
       - vikunja
     restart: unless-stopped
 
+  # Optional: push notifications. Needs the public https address, also reachable from the Vikunja container.
+  # todunja-push:
+  #   build: ../push
+  #   environment:
+  #     VIKUNJA_UPSTREAM: http://vikunja:3456
+  #     PUBLIC_URL: https://todo.example.com
+  #   volumes:
+  #     - todunja-push:/data
+  #   restart: unless-stopped
+
 volumes:
   vikunja-files:
   vikunja-db:
+  # todunja-push:
